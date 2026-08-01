@@ -18,7 +18,10 @@ export default function CookSheet({
   const [data, setData] = useState<CookData | null>(null);
   const [loading, setLoading] = useState(true);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef<number | null>(null);
+  const touchStartX = useRef<number | null>(null);
+  const atTopOnStart = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -35,6 +38,7 @@ export default function CookSheet({
 
   // Keep the screen awake while cooking (iOS Safari 16.4+; no-op elsewhere).
   useEffect(() => {
+    let released = false;
     let lock: { release: () => Promise<void> } | null = null;
     const nav = navigator as Navigator & {
       wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> };
@@ -42,10 +46,15 @@ export default function CookSheet({
     nav.wakeLock
       ?.request("screen")
       .then((l) => {
-        lock = l;
+        if (released) {
+          l.release().catch(() => {});
+        } else {
+          lock = l;
+        }
       })
       .catch(() => {});
     return () => {
+      released = true;
       lock?.release().catch(() => {});
     };
   }, []);
@@ -72,12 +81,20 @@ export default function CookSheet({
         onClick={(e) => e.stopPropagation()}
         onTouchStart={(e) => {
           touchStartY.current = e.touches[0].clientY;
+          touchStartX.current = e.touches[0].clientX;
+          atTopOnStart.current = scrollRef.current?.scrollTop === 0;
         }}
         onTouchEnd={(e) => {
-          if (touchStartY.current !== null && e.changedTouches[0].clientY - touchStartY.current > 80) {
-            onClose();
+          if (touchStartY.current !== null && touchStartX.current !== null) {
+            const deltaY = e.changedTouches[0].clientY - touchStartY.current;
+            const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+            if (atTopOnStart.current && deltaY > 80 && deltaY > Math.abs(deltaX)) {
+              onClose();
+            }
           }
           touchStartY.current = null;
+          touchStartX.current = null;
+          atTopOnStart.current = false;
         }}
       >
         {/* drag handle */}
@@ -111,7 +128,10 @@ export default function CookSheet({
           </div>
         </div>
 
-        <div className="overflow-y-auto px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[17px]">
+        <div
+          ref={scrollRef}
+          className="overflow-y-auto px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[17px]"
+        >
           {loading ? (
             <p className="py-6 text-ink/60">Loading recipe…</p>
           ) : !data ? (
