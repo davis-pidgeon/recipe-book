@@ -1,9 +1,11 @@
 export type SlotDef = { slotKey: string; label: string; sortOrder: number };
 
-export const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const DAY_LABELS = ["Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu"];
 
 export function isWeekend(dayIndex: number): boolean {
-  return dayIndex >= 4;
+  // Fri/Sat/Sun = indices 0,1,2. Drives BOTH the canyon label color in
+  // PlanGrid and the 3-slot (WEEKEND) vs 4-slot (WORK) layout below.
+  return dayIndex <= 2;
 }
 
 const WORK: SlotDef[] = [

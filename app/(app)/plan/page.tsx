@@ -1,5 +1,5 @@
 import { getWeekPlan } from "@/lib/plan/queries";
-import { mondayOf, weekKey } from "@/lib/plan/week";
+import { weekStartOf, weekKey } from "@/lib/plan/week";
 import { computeEmptyCoords } from "@/lib/plan/slots";
 import { listRecipes, listTags } from "@/lib/recipes/queries";
 import WeekNav from "@/components/plan/WeekNav";
@@ -12,7 +12,7 @@ export default async function PlanPage({
   searchParams: Promise<{ week?: string }>;
 }) {
   const sp = await searchParams;
-  const weekStartKey = sp.week ?? weekKey(mondayOf(new Date()));
+  const weekStartKey = sp.week ?? weekKey(weekStartOf(new Date()));
   const { slots } = await getWeekPlan(weekStartKey);
   const data = slots.map((s) => ({
     dayIndex: s.dayIndex,

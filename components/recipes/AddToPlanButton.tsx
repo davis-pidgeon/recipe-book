@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { setSlotRecipe } from "@/lib/plan/actions";
-import { mondayOf, weekKey, addWeeks, formatWeekRange } from "@/lib/plan/week";
+import { weekStartOf, weekKey, addWeeks, formatWeekRange } from "@/lib/plan/week";
 import { defaultSlotsForDay, DAY_LABELS } from "@/lib/plan/slots";
 
 function todayDayIndex(): number {
-  // Mon=0 .. Sun=6, from UTC to match mondayOf's UTC basis
+  // Mon=0 .. Sun=6, from UTC to match weekStartOf's UTC basis
   return (new Date().getUTCDay() + 6) % 7;
 }
 
@@ -17,7 +17,7 @@ export default function AddToPlanButton({
   recipeTitle?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [monday, setMonday] = useState<Date>(() => mondayOf(new Date()));
+  const [monday, setMonday] = useState<Date>(() => weekStartOf(new Date()));
   const [dayIndex, setDayIndex] = useState<number>(() => todayDayIndex());
   const [slotKey, setSlotKey] = useState<string>(() => defaultSlotsForDay(todayDayIndex())[0].slotKey);
   const [isPending, startTransition] = useTransition();

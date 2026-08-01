@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { mondayOf, weekKey, addWeeks } from "@/lib/plan/week";
+import { weekStartOf, weekKey, addWeeks } from "@/lib/plan/week";
 import { KROGER_URL } from "@/lib/grocery/kroger";
 
 test.beforeEach(async ({ page }) => {
@@ -21,7 +21,7 @@ test("empty week shows a friendly hint and still allows adding manual items", as
   // A fresh, far-future Monday, unique per run, so the week is guaranteed
   // empty even though tests share the dev DB across runs.
   const weeksAhead = 900 + (Date.now() % 100000);
-  const futureMonday = mondayOf(addWeeks(mondayOf(new Date()), weeksAhead));
+  const futureMonday = weekStartOf(addWeeks(weekStartOf(new Date()), weeksAhead));
   const futureWeekKey = weekKey(futureMonday);
 
   await page.goto(`/grocery?week=${futureWeekKey}`);

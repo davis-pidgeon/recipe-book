@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mondayOf, weekKey, addWeeks } from "@/lib/plan/week";
+import { weekStartOf, weekKey, addWeeks } from "@/lib/plan/week";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/login");
@@ -35,7 +35,7 @@ test("surprise me fills empty slots but never with a disliked recipe", async ({ 
   // it well past any hardcoded/near-term weeks other specs might touch;
   // the Date.now()-derived offset keeps it from colliding with prior runs.
   const weeksAhead = 500 + (Date.now() % 100000);
-  const futureMonday = mondayOf(addWeeks(mondayOf(new Date()), weeksAhead));
+  const futureMonday = weekStartOf(addWeeks(weekStartOf(new Date()), weeksAhead));
   const futureWeekKey = weekKey(futureMonday);
 
   await page.goto(`/plan?week=${futureWeekKey}`);

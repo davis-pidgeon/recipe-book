@@ -1,5 +1,5 @@
 import { getGroceryData } from "@/lib/grocery/queries";
-import { mondayOf, weekKey } from "@/lib/plan/week";
+import { weekStartOf, weekKey } from "@/lib/plan/week";
 import WeekNav from "@/components/plan/WeekNav";
 import GroceryLine from "@/components/grocery/GroceryLine";
 import PantrySection from "@/components/grocery/PantrySection";
@@ -13,7 +13,7 @@ export default async function GroceryPage({
 }) {
   const sp = await searchParams;
   const weekStartKey =
-    (typeof sp.week === "string" ? sp.week : undefined) ?? weekKey(mondayOf(new Date()));
+    (typeof sp.week === "string" ? sp.week : undefined) ?? weekKey(weekStartOf(new Date()));
   const { built, manual } = await getGroceryData(weekStartKey);
   const isEmpty = built.main.length === 0 && built.pantry.length === 0 && manual.length === 0;
 

@@ -1,48 +1,54 @@
 import { expect, test } from "vitest";
-import { addWeeks, formatWeekRange, mondayOf, parseWeekKey, weekKey } from "./week";
+import { addWeeks, formatWeekRange, weekStartOf, parseWeekKey, weekKey } from "./week";
 
-test("mondayOf returns Monday for a mid-week date", () => {
-  // 2026-07-22 is a Wednesday → Monday 2026-07-20
-  expect(weekKey(mondayOf(new Date("2026-07-22T12:00:00Z")))).toBe("2026-07-20");
+test("weekStartOf returns the Friday for a mid-week date", () => {
+  // 2026-07-22 is a Wednesday → previous Friday 2026-07-17
+  expect(weekKey(weekStartOf(new Date("2026-07-22T12:00:00Z")))).toBe("2026-07-17");
 });
 
-test("mondayOf on a Sunday returns that week's Monday", () => {
-  // 2026-07-26 is Sunday → Monday 2026-07-20
-  expect(weekKey(mondayOf(new Date("2026-07-26T00:00:00Z")))).toBe("2026-07-20");
+test("weekStartOf on a Friday returns that same Friday", () => {
+  // 2026-07-17 is a Friday
+  expect(weekKey(weekStartOf(new Date("2026-07-17T00:00:00Z")))).toBe("2026-07-17");
+});
+
+test("weekStartOf on a Thursday returns the prior Friday (end of week)", () => {
+  // 2026-07-23 is Thursday → Friday 2026-07-17
+  expect(weekKey(weekStartOf(new Date("2026-07-23T23:00:00Z")))).toBe("2026-07-17");
 });
 
 test("weekKey/parseWeekKey round-trip", () => {
-  const m = parseWeekKey("2026-07-20");
-  expect(weekKey(m)).toBe("2026-07-20");
+  const m = parseWeekKey("2026-07-17");
+  expect(weekKey(m)).toBe("2026-07-17");
 });
 
-test("parseWeekKey invalid falls back to this week's Monday", () => {
+test("parseWeekKey invalid falls back to this week's Friday", () => {
   const m = parseWeekKey("not-a-date");
-  // result is a Monday
-  expect(m.getUTCDay()).toBe(1);
+  expect(m.getUTCDay()).toBe(5); // 5 = Friday
 });
 
 test("parseWeekKey rejects calendar-invalid dates (month 13)", () => {
   const invalid = parseWeekKey("2026-13-01");
-  const fallback = mondayOf(new Date());
+  const fallback = weekStartOf(new Date());
   expect(weekKey(invalid)).toBe(weekKey(fallback));
 });
 
 test("parseWeekKey rejects calendar-invalid dates (day 0)", () => {
   const invalid = parseWeekKey("2026-07-00");
-  const fallback = mondayOf(new Date());
+  const fallback = weekStartOf(new Date());
   expect(weekKey(invalid)).toBe(weekKey(fallback));
 });
 
 test("addWeeks moves by 7-day multiples", () => {
-  expect(weekKey(addWeeks(parseWeekKey("2026-07-20"), 1))).toBe("2026-07-27");
-  expect(weekKey(addWeeks(parseWeekKey("2026-07-20"), -1))).toBe("2026-07-13");
+  expect(weekKey(addWeeks(parseWeekKey("2026-07-17"), 1))).toBe("2026-07-24");
+  expect(weekKey(addWeeks(parseWeekKey("2026-07-17"), -1))).toBe("2026-07-10");
 });
 
-test("formatWeekRange same month", () => {
-  expect(formatWeekRange(parseWeekKey("2026-07-20"))).toBe("Jul 20 – 26");
+test("formatWeekRange same month (Fri–Thu)", () => {
+  // 2026-07-17 Fri → 2026-07-23 Thu
+  expect(formatWeekRange(parseWeekKey("2026-07-17"))).toBe("Jul 17 – 23");
 });
 
 test("formatWeekRange spanning months", () => {
-  expect(formatWeekRange(parseWeekKey("2026-07-27"))).toBe("Jul 27 – Aug 2");
+  // 2026-07-31 Fri → 2026-08-06 Thu
+  expect(formatWeekRange(parseWeekKey("2026-07-31"))).toBe("Jul 31 – Aug 6");
 });

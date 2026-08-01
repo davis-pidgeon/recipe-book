@@ -2,30 +2,30 @@ function atUtcMidnight(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
 
-export function mondayOf(date: Date): Date {
+export function weekStartOf(date: Date): Date {
   const d = atUtcMidnight(date);
   const day = d.getUTCDay(); // 0=Sun..6=Sat
-  const diff = (day + 6) % 7; // days since Monday
+  const diff = (day + 2) % 7; // days since the most recent Friday (Fri=5)
   d.setUTCDate(d.getUTCDate() - diff);
   return d;
 }
 
-export function weekKey(monday: Date): string {
-  return atUtcMidnight(monday).toISOString().slice(0, 10);
+export function weekKey(weekStart: Date): string {
+  return atUtcMidnight(weekStart).toISOString().slice(0, 10);
 }
 
 export function parseWeekKey(key: string): Date {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
-  if (!m) return mondayOf(new Date());
+  if (!m) return weekStartOf(new Date());
   const y = Number(m[1]);
   const mo = Number(m[2]);
   const dd = Number(m[3]);
   const d = new Date(Date.UTC(y, mo - 1, dd));
   // Validate that the date round-trips; calendar-invalid values like month 13 or day 0 roll over
   if (d.getUTCFullYear() !== y || d.getUTCMonth() !== mo - 1 || d.getUTCDate() !== dd) {
-    return mondayOf(new Date());
+    return weekStartOf(new Date());
   }
-  return mondayOf(d);
+  return weekStartOf(d);
 }
 
 export function addWeeks(monday: Date, n: number): Date {

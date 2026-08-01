@@ -47,7 +47,7 @@ export default function PlanGrid({
   }
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-7" data-week={weekStartKey}>
+      <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-7" data-week={weekStartKey}>
         {DAY_LABELS.map((label, d) => (
           <div key={d} data-day={d}>
             <p className={`text-center text-sm font-bold ${isWeekend(d) ? "text-canyon" : "text-ink"}`}>{label}</p>
