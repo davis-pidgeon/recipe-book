@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
 import "./globals.css";
 
@@ -17,6 +17,15 @@ const nunito = Nunito({
 export const metadata: Metadata = {
   title: "Recipe book",
   description: "Our household recipes, meal plans, and grocery lists.",
+  appleWebApp: {
+    capable: true,
+    title: "Recipes",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#FDF6E7",
 };
 
 export default function RootLayout({
