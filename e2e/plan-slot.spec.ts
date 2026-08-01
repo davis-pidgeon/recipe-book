@@ -22,22 +22,37 @@ test("pick a recipe for a dinner slot, it persists, then can be cleared", async 
   await page.goto("/plan");
   const dinnerSlot = page.getByText("Dinner", { exact: true }).first();
   await dinnerSlot.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const pickerDialog = page.getByRole("dialog");
+  await expect(pickerDialog).toBeVisible();
 
-  await page.getByLabel("Search recipes").fill(title);
-  await page.getByRole("button", { name: title }).click();
-  await expect(page.getByRole("dialog")).not.toBeVisible();
+  // The picker defaults to biasing toward the day's meal tag (e.g. "Weekend
+  // dinner"), which can hide a brand-new, untagged recipe if other recipes
+  // in this dev DB already carry that tag. Turn the bias off so the search
+  // below is over the full recipe list, independent of tag data.
+  const biasButton = pickerDialog.getByRole("button", { name: /^Showing: /i });
+  if (await biasButton.count()) {
+    await biasButton.click();
+  }
+
+  await pickerDialog.getByLabel("Search recipes").fill(title);
+  await pickerDialog.getByRole("button", { name: title }).click();
+  await expect(pickerDialog).not.toBeVisible();
   await expect(page.getByText(title)).toBeVisible();
 
   await page.reload();
   await expect(page.getByText(title)).toBeVisible();
 
-  // Reopen the now-filled slot and clear it via the note editor's Clear button.
+  // Reopen the now-filled slot: tapping it opens the read-only CookSheet.
+  // Click "Edit" to reach the editor, then clear via the note editor's Clear button.
   await page.getByText(title).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByRole("button", { name: /just a note instead/i }).click();
-  await page.getByRole("button", { name: "Clear" }).click();
-  await expect(page.getByRole("dialog")).not.toBeVisible();
+  const cookDialog = page.getByRole("dialog", { name: "Cooking view" });
+  await expect(cookDialog).toBeVisible();
+  await cookDialog.getByRole("button", { name: "Edit" }).click();
+  const editDialog = page.getByRole("dialog", { name: /^Choose /i });
+  await expect(editDialog).toBeVisible();
+  await editDialog.getByRole("button", { name: /just a note instead/i }).click();
+  await editDialog.getByRole("button", { name: "Clear" }).click();
+  await expect(editDialog).not.toBeVisible();
   await expect(page.getByText(title)).not.toBeVisible();
 });
 
@@ -83,6 +98,15 @@ test("scaled slot round-trips: badge shows after picking, picker re-opens with s
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
 
+  // The picker defaults to biasing toward the day's meal tag, which can hide
+  // a brand-new, untagged recipe if other recipes in this dev DB already
+  // carry that tag. Turn the bias off so the search below is over the full
+  // recipe list, independent of tag data.
+  const biasButton = dialog.getByRole("button", { name: /^Showing: /i });
+  if (await biasButton.count()) {
+    await biasButton.click();
+  }
+
   await dialog.getByLabel("Search recipes").fill(title);
   await dialog.getByRole("button", { name: "2x", exact: true }).click();
   await dialog.getByRole("button", { name: title }).click();
@@ -94,8 +118,15 @@ test("scaled slot round-trips: badge shows after picking, picker re-opens with s
   await expect(slotButton).toBeVisible();
   await expect(slotButton.getByText("2x", { exact: true })).toBeVisible();
 
-  // Reopening the slot shows the picker with 2x selected, not a silent 1x.
+  // Reopening the slot shows the read-only CookSheet, not the picker
+  // directly. Click "Edit" to reach the editor.
   await slotButton.click();
+  const cookDialog = page.getByRole("dialog", { name: "Cooking view" });
+  await expect(cookDialog).toBeVisible();
+  await cookDialog.getByRole("button", { name: "Edit" }).click();
+
+  // The CookSheet closes and only the editor dialog remains, so `dialog`
+  // now resolves to the editor with 2x selected, not a silent 1x.
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "2x", exact: true })).toHaveAttribute(
     "aria-pressed",
