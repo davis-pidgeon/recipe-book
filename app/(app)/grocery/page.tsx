@@ -52,9 +52,9 @@ export default async function GroceryPage({
         )}
       </section>
 
-      <PantrySection weekStartKey={weekStartKey} lines={built.pantry} />
-
       <ManualItems weekStartKey={weekStartKey} items={manual} />
+
+      <PantrySection weekStartKey={weekStartKey} lines={built.pantry} />
     </div>
   );
 }
