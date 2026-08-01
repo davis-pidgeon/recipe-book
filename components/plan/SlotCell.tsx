@@ -10,15 +10,18 @@ type SlotData = {
 export default function SlotCell({
   slot,
   onOpen,
+  onCook,
   onRemove,
 }: {
   slot: SlotData;
   onOpen: () => void;
+  onCook: () => void;
   onRemove?: () => void;
 }) {
+  const handleTap = slot.recipe ? onCook : onOpen;
   return (
     <div className="relative">
-      <button type="button" onClick={onOpen} className="w-full rounded-lg p-2 text-left text-sm">
+      <button type="button" onClick={handleTap} className="w-full rounded-lg p-2 text-left text-sm">
         <span className="block text-[10px] uppercase text-ink/50">{slot.label}</span>
         {slot.recipe ? (
           <span className="mt-1 flex items-center gap-1.5 rounded-md bg-sky px-2 py-1">

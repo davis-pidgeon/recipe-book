@@ -4,6 +4,7 @@ import { DAY_LABELS, isWeekend, mergeSlotsForDay } from "@/lib/plan/slots";
 import SlotCell from "./SlotCell";
 import AddSlotButton from "./AddSlotButton";
 import RecipePickerSheet, { type RecipeOption } from "./RecipePickerSheet";
+import CookSheet from "./CookSheet";
 import { removeCustomSlot } from "@/lib/plan/actions";
 
 type Slot = {
@@ -36,6 +37,7 @@ export default function PlanGrid({
   recipes: RecipeOption[];
 }) {
   const [openSlot, setOpenSlot] = useState<OpenSlot | null>(null);
+  const [cookSlot, setCookSlot] = useState<Slot | null>(null);
   const [, startRemoveTransition] = useTransition();
 
   const byDay = (d: number) => mergeSlotsForDay(slots, d);
@@ -67,6 +69,7 @@ export default function PlanGrid({
                       recipeId: s.recipe?.id ?? null,
                     })
                   }
+                  onCook={() => setCookSlot(s)}
                   onRemove={s.isCustom ? () => handleRemove(s.dayIndex, s.slotKey) : undefined}
                 />
               ))}
@@ -88,6 +91,25 @@ export default function PlanGrid({
           initialRecipeId={openSlot.recipeId}
           recipes={recipes}
           onClose={() => setOpenSlot(null)}
+        />
+      )}
+      {cookSlot && cookSlot.recipe && (
+        <CookSheet
+          recipeId={cookSlot.recipe.id}
+          scale={cookSlot.scale}
+          onClose={() => setCookSlot(null)}
+          onEdit={() => {
+            setOpenSlot({
+              dayIndex: cookSlot.dayIndex,
+              slotKey: cookSlot.slotKey,
+              label: cookSlot.label,
+              sortOrder: cookSlot.sortOrder,
+              note: cookSlot.note,
+              scale: cookSlot.scale,
+              recipeId: cookSlot.recipe?.id ?? null,
+            });
+            setCookSlot(null);
+          }}
         />
       )}
     </>
