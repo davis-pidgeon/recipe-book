@@ -29,7 +29,7 @@ test("add to plan from a recipe's detail page lands it in the chosen day/slot", 
   await expect(page.getByRole("dialog", { name: "Add to plan" })).not.toBeVisible();
 
   await page.goto("/plan");
-  const wednesdayColumn = page.locator('[data-day="2"]');
+  const wednesdayColumn = page.locator('[data-day="5"]');
   await expect(wednesdayColumn.getByText("Dinner", { exact: true })).toBeVisible();
   await expect(wednesdayColumn.getByText(title)).toBeVisible();
 });

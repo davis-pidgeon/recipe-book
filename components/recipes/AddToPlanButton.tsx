@@ -5,8 +5,8 @@ import { weekStartOf, weekKey, addWeeks, formatWeekRange } from "@/lib/plan/week
 import { defaultSlotsForDay, DAY_LABELS } from "@/lib/plan/slots";
 
 function todayDayIndex(): number {
-  // Mon=0 .. Sun=6, from UTC to match weekStartOf's UTC basis
-  return (new Date().getUTCDay() + 6) % 7;
+  // Fri=0 .. Thu=6, from UTC to match weekStartOf's Friday-anchored UTC basis
+  return (new Date().getUTCDay() + 2) % 7;
 }
 
 export default function AddToPlanButton({

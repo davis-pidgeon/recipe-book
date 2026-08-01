@@ -35,8 +35,8 @@ test("surprise me fills empty slots but never with a disliked recipe", async ({ 
   // it well past any hardcoded/near-term weeks other specs might touch;
   // the Date.now()-derived offset keeps it from colliding with prior runs.
   const weeksAhead = 500 + (Date.now() % 100000);
-  const futureMonday = weekStartOf(addWeeks(weekStartOf(new Date()), weeksAhead));
-  const futureWeekKey = weekKey(futureMonday);
+  const futureFriday = weekStartOf(addWeeks(weekStartOf(new Date()), weeksAhead));
+  const futureWeekKey = weekKey(futureFriday);
 
   await page.goto(`/plan?week=${futureWeekKey}`);
   const grid = page.locator(`[data-week="${futureWeekKey}"]`);

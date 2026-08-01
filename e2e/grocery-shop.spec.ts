@@ -21,8 +21,8 @@ test("empty week shows a friendly hint and still allows adding manual items", as
   // A fresh, far-future Monday, unique per run, so the week is guaranteed
   // empty even though tests share the dev DB across runs.
   const weeksAhead = 900 + (Date.now() % 100000);
-  const futureMonday = weekStartOf(addWeeks(weekStartOf(new Date()), weeksAhead));
-  const futureWeekKey = weekKey(futureMonday);
+  const futureFriday = weekStartOf(addWeeks(weekStartOf(new Date()), weeksAhead));
+  const futureWeekKey = weekKey(futureFriday);
 
   await page.goto(`/grocery?week=${futureWeekKey}`);
 

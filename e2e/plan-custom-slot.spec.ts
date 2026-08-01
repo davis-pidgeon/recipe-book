@@ -22,7 +22,7 @@ test("add a custom slot to Saturday, fill it with a recipe, persist, then remove
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 
   await page.goto("/plan");
-  const saturday = page.locator('[data-day="5"]');
+  const saturday = page.locator('[data-day="1"]');
   await expect(saturday.getByText("Sat", { exact: true })).toBeVisible();
 
   await saturday.getByRole("button", { name: "+ Add a slot" }).click();
@@ -40,7 +40,7 @@ test("add a custom slot to Saturday, fill it with a recipe, persist, then remove
   await expect(saturday.getByText(title)).toBeVisible();
 
   await page.reload();
-  const saturdayAfterReload = page.locator('[data-day="5"]');
+  const saturdayAfterReload = page.locator('[data-day="1"]');
   await expect(saturdayAfterReload.getByText("Snack", { exact: true })).toBeVisible();
   await expect(saturdayAfterReload.getByText(title)).toBeVisible();
 
