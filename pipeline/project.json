@@ -1,0 +1,20 @@
+{
+  "slug": "recipe-book",
+  "name": "Recipe Book",
+  "linear": {
+    "team": "PIDG",
+    "projectId": "P-PIDG-2",
+    "projectName": "Recipe Book"
+  },
+  "defaultBranch": "main",
+  "devWorkflowDoc": "CLAUDE.md",
+  "commands": {
+    "test": "npm test",
+    "e2e": "npm run e2e",
+    "build": "npm run build"
+  },
+  "paths": {
+    "specsDir": "pipeline/specs",
+    "activeDir": "pipeline/active"
+  }
+}
