@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TABS } from "./tabs";
-import { AlertsButton } from "@/components/pwa/AlertsButton";
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const settingsActive = pathname.startsWith("/settings");
+
   return (
     <aside className="hidden w-48 shrink-0 flex-col justify-between border-r border-buttercream bg-card p-4 md:flex">
       <div>
@@ -28,7 +29,15 @@ export default function Sidebar() {
           })}
         </nav>
       </div>
-      <AlertsButton className="mt-6 w-full rounded-full border-2 border-buttercream px-3 py-2 text-xs font-bold text-ink hover:bg-buttercream/40" />
+      <Link
+        href="/settings"
+        aria-current={settingsActive ? "page" : undefined}
+        className={`mt-6 block rounded-full border-2 border-buttercream px-3 py-2 text-center text-xs font-bold ${
+          settingsActive ? "bg-buttercream text-ink" : "text-ink hover:bg-buttercream/40"
+        }`}
+      >
+        App & Alerts
+      </Link>
     </aside>
   );
 }

@@ -1,9 +1,9 @@
+import Link from "next/link";
 import Sidebar from "./Sidebar";
 import BottomTabs from "./BottomTabs";
 import SwRegister from "@/components/pwa/SwRegister";
 import OfflineBanner from "@/components/pwa/OfflineBanner";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
-import { AlertsButton } from "@/components/pwa/AlertsButton";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -12,13 +12,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="flex flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-buttercream/70 bg-card/80 px-4 py-2.5 md:hidden">
-          <span className="font-[family-name:var(--font-display)] text-lg font-bold text-canyon">
+          <p className="font-[family-name:var(--font-display)] text-lg font-semibold text-canyon">
             Recipe Book
-          </span>
-          <AlertsButton
-            label="Alerts"
-            className="min-h-[34px] rounded-full border-2 border-buttercream px-3 py-0.5 text-xs font-bold text-ink"
-          />
+          </p>
+          <Link
+            href="/settings"
+            className="inline-flex min-h-[34px] items-center rounded-full border-2 border-buttercream px-3 py-0.5 text-xs font-bold text-ink"
+          >
+            Alerts
+          </Link>
         </header>
         <OfflineBanner />
         <InstallPrompt />

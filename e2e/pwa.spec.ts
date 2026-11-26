@@ -32,7 +32,7 @@ test("cron reminders endpoint requires CRON_SECRET rather than login cookie", as
   expect(res.status()).toBe(401);
 });
 
-test("authenticated app exposes Recipe Book Apple metadata and App & Notifications modal", async ({
+test("authenticated app exposes Recipe Book Apple metadata and App & Notifications settings", async ({
   page,
 }) => {
   await page.goto("/login");
@@ -50,15 +50,9 @@ test("authenticated app exposes Recipe Book Apple metadata and App & Notificatio
     .getAttribute("content");
   expect(viewportContent).toContain("viewport-fit=cover");
 
-  await page.getByRole("button", { name: /app & alerts/i }).click();
+  await page.getByRole("link", { name: /app & alerts/i }).click();
+  await expect(page).toHaveURL(/\/settings/);
   await expect(
-    page.getByRole("dialog", { name: /app & notifications/i }),
+    page.getByRole("heading", { name: /app & notifications/i }),
   ).toBeVisible();
-  await page
-    .getByRole("dialog", { name: /app & notifications/i })
-    .getByRole("button", { name: /close/i })
-    .click();
-  await expect(
-    page.getByRole("dialog", { name: /app & notifications/i }),
-  ).toBeHidden();
 });
