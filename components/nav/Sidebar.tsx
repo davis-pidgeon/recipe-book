@@ -7,7 +7,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   return (
     <aside className="hidden w-48 shrink-0 border-r border-buttercream bg-card p-4 md:block">
-      <h2 className="text-xl text-canyon">Recipe book</h2>
+      <h2 className="text-xl text-canyon">Recipe Book</h2>
       <nav className="mt-6 flex flex-col gap-2">
         {TABS.map((tab) => {
           const active = pathname.startsWith(tab.href);

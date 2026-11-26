@@ -22,14 +22,32 @@
   --font-body: var(--font-body);
 }
 
+html,
 body {
   background: var(--cream);
   color: var(--ink);
   font-family: var(--font-body), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
 h1,
 h2,
 h3 {
   font-family: var(--font-display), system-ui, sans-serif;
+}
+
+button,
+a,
+input[type="checkbox"],
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
+}
+
+nav,
+button,
+[role="button"],
+[role="tab"] {
+  user-select: none;
+  -webkit-user-select: none;
 }

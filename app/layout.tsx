@@ -15,17 +15,20 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "Recipe book",
+  title: "Recipe Book",
   description: "Our household recipes, meal plans, and grocery lists.",
   appleWebApp: {
     capable: true,
-    title: "Recipes",
+    title: "Recipe Book",
     statusBarStyle: "default",
   },
 };
 
 export const viewport: Viewport = {
   themeColor: "#FDF6E7",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
