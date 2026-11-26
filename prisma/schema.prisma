@@ -103,3 +103,15 @@ model GroceryLineFlag {
   @@unique([weekStart, lineKey])
   @@index([weekStart])
 }
+
+model PushSubscription {
+  id                     String   @id @default(cuid())
+  endpoint               String   @unique
+  p256dh                 String
+  auth                   String
+  dinnerReminderEnabled  Boolean  @default(true)
+  dinnerReminderHour     Int      @default(16)
+  groceryReminderEnabled Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
