@@ -1,0 +1,98 @@
+{
+  "issueId": "PIDG-8",
+  "title": "Upgrade Recipe Book to Tier 1 Standalone PWA (App-Like Experience + Icon Auth Fix)",
+  "projectSlug": "recipe-book",
+  "branch": "release/next",
+  "baseBranch": "main",
+  "specPath": "pipeline/specs/PIDG-8.md",
+  "linearDocId": "fe66124f8c3e",
+  "createdAt": "2026-11-26T23:20:30Z",
+  "updatedAt": "2026-11-26T23:34:48Z",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "proxy.ts Icon/Manifest/SW Auth Fix + Recipe Book Naming + Viewport/Touch Polish",
+      "files": [
+        "proxy.ts",
+        "app/manifest.ts",
+        "app/layout.tsx",
+        "next.config.ts",
+        "app/globals.css",
+        "components/nav/AppShell.tsx",
+        "components/nav/BottomTabs.tsx",
+        "components/nav/Sidebar.tsx"
+      ],
+      "acceptance": "Unauthenticated requests to icons, manifest, sw.js, and /offline return 200 (not 307); Home Screen name is 'Recipe Book'; viewportFit cover + safe-area/touch polish + tests pass",
+      "status": "done",
+      "commit": "f1a9d76",
+      "completedAt": "2026-11-26T23:21:55Z"
+    },
+    {
+      "id": "t2",
+      "title": "Service Worker (public/sw.js), Offline Page & Offline Recipe/Grocery Viewing + Check-Off Sync Queue",
+      "files": [
+        "public/sw.js",
+        "app/offline/page.tsx",
+        "components/pwa/SwRegister.tsx",
+        "components/pwa/OfflineBanner.tsx",
+        "lib/pwa/offlineQueue.ts",
+        "components/grocery/GroceryLine.tsx",
+        "components/grocery/ManualItems.tsx",
+        "app/api/grocery/toggle/route.ts",
+        "components/auth/LogoutButton.tsx"
+      ],
+      "acceptance": "SW caches visited pages cleanly (status 200 only, cleared on logout), /offline renders fallback, offline grocery check-offs queue & sync on reconnect; tests pass",
+      "status": "done",
+      "commit": "751f672",
+      "completedAt": "2026-11-26T23:23:10Z"
+    },
+    {
+      "id": "t3",
+      "title": "Prisma PushSubscription Migration & Web Push API + Daily Cron",
+      "files": [
+        "prisma/schema.prisma",
+        "prisma/migrations/",
+        "lib/push.ts",
+        "app/api/push/subscribe/route.ts",
+        "app/api/push/test/route.ts",
+        "app/api/cron/reminders/route.ts",
+        "vercel.json"
+      ],
+      "acceptance": "PushSubscription migration applied to Neon dev, web-push installed, subscribe/test/cron routes + SW push/notificationclick handlers + unit tests pass",
+      "status": "done",
+      "commit": "3373c3e",
+      "completedAt": "2026-11-26T23:25:15Z"
+    },
+    {
+      "id": "t4",
+      "title": "Reminder Settings UI & Dismissible Install App Prompt",
+      "files": [
+        "components/pwa/NotificationSettings.tsx",
+        "components/pwa/InstallPrompt.tsx",
+        "components/nav/Sidebar.tsx",
+        "components/nav/AppShell.tsx"
+      ],
+      "acceptance": "Accessible App & Notifications settings modal/drawer with push toggle, dinner/grocery prefs, test notification button, iOS instructions, and dismissible Install Recipe Book prompt; tests pass",
+      "status": "done",
+      "commit": "360b835",
+      "completedAt": "2026-11-26T23:26:10Z"
+    },
+    {
+      "id": "t5",
+      "title": "Full Verification (npm test, npm run build, npm run e2e) & Stage Preview",
+      "files": [],
+      "acceptance": "All unit, build, and Playwright e2e tests pass against Neon dev, release/next pushed to origin, PIDG-8 moved to pipeline:ready-for-qa",
+      "status": "done",
+      "commit": "47e21d3",
+      "completedAt": "2026-11-26T23:34:48Z"
+    },
+    {
+      "id": "t6",
+      "title": "Prod Promotion & Merge to main (GATED on pipeline:ship approval from @davispidgeon81)",
+      "files": [],
+      "acceptance": "Only after pipeline:ship: Neon production migrated, Prod env vars verified, release/next merged to main, PIDG-8 moved to pipeline:released",
+      "status": "waiting_approval",
+      "commit": null
+    }
+  ]
+}
