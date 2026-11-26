@@ -1,6 +1,7 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { addGroceryItem, removeGroceryItem, toggleItemChecked } from "@/lib/grocery/actions";
+import { enqueueGroceryToggle, getQueuedManualToggle } from "@/lib/pwa/offlineQueue";
 import type { GroceryItem } from "@prisma/client";
 
 export default function ManualItems({
@@ -80,10 +81,26 @@ function ManualItem({ item }: { item: GroceryItem }) {
     setChecked(item.checked);
   }
 
+  useEffect(() => {
+    const queued = getQueuedManualToggle(item.id);
+    if (queued !== undefined) {
+      setChecked(queued);
+    }
+  }, [item.id]);
+
   function handleCheckedChange(next: boolean) {
     setChecked(next); // optimistic — flip immediately, persist in the background
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueueGroceryToggle({ kind: "manual", id: item.id, checked: next });
+      return;
+    }
+
     startTransition(async () => {
-      await toggleItemChecked(item.id, next);
+      try {
+        await toggleItemChecked(item.id, next);
+      } catch {
+        enqueueGroceryToggle({ kind: "manual", id: item.id, checked: next });
+      }
     });
   }
 

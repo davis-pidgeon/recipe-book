@@ -1,6 +1,7 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toggleLineChecked, toggleLinePantry } from "@/lib/grocery/actions";
+import { enqueueGroceryToggle, getQueuedLineToggle } from "@/lib/pwa/offlineQueue";
 import type { GroceryLine as GroceryLineType } from "@/lib/grocery/build";
 
 export default function GroceryLine({
@@ -24,10 +25,36 @@ export default function GroceryLine({
     setChecked(line.checked);
   }
 
+  useEffect(() => {
+    const queued = getQueuedLineToggle(weekStartKey, line.lineKey);
+    if (queued !== undefined) {
+      setChecked(queued);
+    }
+  }, [weekStartKey, line.lineKey]);
+
   function handleCheckedChange(next: boolean) {
     setChecked(next); // optimistic — flip immediately, persist in the background
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueueGroceryToggle({
+        kind: "line",
+        weekStartKey,
+        lineKey: line.lineKey,
+        checked: next,
+      });
+      return;
+    }
+
     startTransition(async () => {
-      await toggleLineChecked(weekStartKey, line.lineKey, next);
+      try {
+        await toggleLineChecked(weekStartKey, line.lineKey, next);
+      } catch {
+        enqueueGroceryToggle({
+          kind: "line",
+          weekStartKey,
+          lineKey: line.lineKey,
+          checked: next,
+        });
+      }
     });
   }
 
