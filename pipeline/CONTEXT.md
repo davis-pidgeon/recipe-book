@@ -4,8 +4,9 @@
 
 ## 1. Product & Audience
 - Personal, single-household recipe web app for **Courtney** (primary user) and **Davis** — recipes, weekly meal planning (Friday-first week), read-only CookSheet cooking mode, and auto-built grocery lists.
-- Mobile-first iPhone home-screen PWA (`https://recipe-book-seven-nu.vercel.app`) as well as laptop; respect iPhone safe-area insets.
-- Hosting goal: ~$0/month.
+- **Mobile & PWA:** Mobile-first iPhone home-screen PWA (`https://recipe-book-seven-nu.vercel.app`) as well as laptop; respect iPhone safe-area insets (`viewportFit: "cover"`, `touch-action: manipulation`, Home Screen name `Recipe Book`).
+- **Offline & Push:** `public/sw.js` (network-first for authenticated pages caching `200` responses only, cleared on `/api/logout`; `/offline` fallback), offline grocery check-off sync queue (`lib/pwa/offlineQueue.ts` + `/api/grocery/toggle`), `/settings` App & Notifications page (`PushSubscription` Prisma table + `web-push`), and daily `/api/cron/reminders` (`vercel.json`, `VAPID_*` + `CRON_SECRET`).
+- **Hosting goal:** ~$0/month.
 
 ## 2. Stack & Critical Gotchas
 - **Next.js 16 (App Router) + React 19:** Has breaking changes vs. older Next.js conventions — ALWAYS check `node_modules/next/dist/docs/` before writing Next.js-specific code (`AGENTS.md`).
