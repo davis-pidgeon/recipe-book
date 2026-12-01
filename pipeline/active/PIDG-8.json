@@ -7,7 +7,7 @@
   "specPath": "pipeline/specs/PIDG-8.md",
   "linearDocId": "fe66124f8c3e",
   "createdAt": "2026-11-26T23:20:30Z",
-  "updatedAt": "2026-11-26T23:34:48Z",
+  "updatedAt": "2026-12-01T06:51:45Z",
   "tasks": [
     {
       "id": "t1",
@@ -85,6 +85,27 @@
       "status": "done",
       "commit": "47e21d3",
       "completedAt": "2026-11-26T23:34:48Z"
+    },
+    {
+      "id": "t5b",
+      "title": "QA Fix: Remove Password Input & Replace Login With One-Tap Go Button",
+      "files": [
+        "app/api/login/route.ts",
+        "components/auth/LoginForm.tsx",
+        "components/recipes/RecipeFilters.tsx",
+        "lib/auth.test.ts",
+        "e2e/",
+        ".env.example",
+        "CLAUDE.md",
+        "README.md",
+        "playwright.config.ts",
+        "pipeline/CONTEXT.md",
+        "pipeline/specs/PIDG-8.md"
+      ],
+      "acceptance": "No password prompt on /login, clicking Go sets rb_session cookie and navigates to /recipes, all unit/build/e2e tests pass, release/next pushed and Preview verified",
+      "status": "done",
+      "commit": "t5b-one-tap-go",
+      "completedAt": "2026-12-01T06:51:45Z"
     },
     {
       "id": "t6",

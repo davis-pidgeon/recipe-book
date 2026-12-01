@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-// Load local .env so tests and the dev server share APP_PASSWORD / SESSION_SECRET.
+// Load local .env so tests and the dev server share DATABASE_URL / SESSION_SECRET.
 try {
   process.loadEnvFile(".env");
 } catch {

@@ -2,7 +2,7 @@
 
 A personal, single-household recipe app: recipes, weekly meal planning, and
 grocery lists. Built with Next.js, hosted on Vercel, data in Neon Postgres.
-The whole app sits behind one shared household password.
+The whole app sits behind a one-tap welcome screen with a signed session cookie.
 
 See the design and plans in [`docs/superpowers/`](docs/superpowers/).
 
@@ -18,7 +18,6 @@ Copy `.env.example` to `.env` and fill in:
 | Name             | What it is                                          |
 | ---------------- | --------------------------------------------------- |
 | `DATABASE_URL`   | Postgres connection string (Neon)                   |
-| `APP_PASSWORD`   | The shared password used to log in                  |
 | `SESSION_SECRET` | A long random string for signing the session cookie |
 
 Generate a session secret with `openssl rand -hex 32`. `.env` is gitignored; in
@@ -41,8 +40,8 @@ npm run e2e                 # Playwright end-to-end tests
 
 ## Deployment
 
-Pushes to the `main` branch auto-deploy to Vercel. Ensure `DATABASE_URL`,
-`APP_PASSWORD`, and `SESSION_SECRET` are set in the Vercel project settings.
+Pushes to the `main` branch auto-deploy to Vercel. Ensure `DATABASE_URL` and
+`SESSION_SECRET` are set in the Vercel project settings.
 
 ## Illustrations
 

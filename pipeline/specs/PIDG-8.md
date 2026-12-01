@@ -28,7 +28,7 @@ Give **Recipe Book** the full **Tier 1 Standalone PWA** experience on iPhone and
 
 ## 3. Scope & Non-Goals
 - **In Scope:** `proxy.ts` public asset allowlist; `app/manifest.ts` + `app/layout.tsx` (`"Recipe Book"`, `viewportFit: "cover"`); safe-area & touch polish; dismissible in-browser install helper; `public/sw.js` offline caching + offline banner + offline grocery check-off sync queue; Prisma `PushSubscription` migration + `web-push` API routes + reminder settings UI + daily Vercel Cron reminder; unit (`npm test`), build (`npm run build`), and Playwright (`npm run e2e`) verification.
-- **Out of Scope / Non-Goals:** Changing the salsa & lime artwork (already shipped in `PIDG-6`), per-user accounts/passwords (household shared login stays unchanged), or offline creation/editing of new recipes.
+- **Out of Scope / Non-Goals:** Changing the salsa & lime artwork (already shipped in `PIDG-6`), per-user accounts/passwords (updated per Stage QA feedback to a passwordless one-tap `"Go"` welcome button that sets the shared session cookie), or offline creation/editing of new recipes.
 
 ## 4. Technical Plan & Atomic Tasks
 > **Next.js 16 Requirement (`AGENTS.md`):** Read `node_modules/next/dist/docs/01-app/02-guides/progressive-web-apps.md` and `proxy` / `headers` docs before editing `proxy.ts`, `next.config.ts`, `manifest.ts`, or `sw.js`.

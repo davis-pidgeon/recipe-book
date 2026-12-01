@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Password").fill(process.env.APP_PASSWORD!);
-  await page.getByRole("button", { name: /enter/i }).click();
+  await page.getByRole("button", { name: /^go$/i }).click();
   await expect(page).toHaveURL(/\/recipes/);
 });
 

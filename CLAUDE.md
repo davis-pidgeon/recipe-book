@@ -17,7 +17,7 @@ A personal, single-household recipe web app for Courtney (primary user) and Davi
 - **Framework:** Next.js (App Router) on Vercel. ⚠️ See `AGENTS.md` — this Next.js has breaking changes vs. training data; read `node_modules/next/dist/docs/` before writing code.
 - **DB:** Neon Postgres + Prisma. Project `recipe-book` (id `nameless-sea-98143341`) in the "Pidgeon" org (`org-shy-pine-65372602`). Branches: `production` (default/live) and `dev` (local + tests). Local `.env` `DATABASE_URL` points at dev.
 - **Hosting:** Vercel project `recipe-book` under the `fellowship81` team → https://recipe-book-seven-nu.vercel.app. Framework preset must stay `nextjs`. Node 24.x. Build runs `prisma generate && next build` (migrations are run manually for control, NOT in the build).
-- **Auth:** single shared-password cookie (no per-user accounts). `APP_PASSWORD` + `SESSION_SECRET` env vars.
+- **Auth:** single shared household session cookie (`SESSION_SECRET`, one-tap `"Go"` welcome screen — no password required).
 - **Testing:** Vitest (unit) + Playwright (e2e).
 
 ## Deploy procedure (with a new migration)

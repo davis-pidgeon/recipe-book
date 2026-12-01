@@ -10,7 +10,7 @@
 ## 2. Stack & Critical Gotchas
 - **Next.js 16 (App Router) + React 19:** Has breaking changes vs. older Next.js conventions — ALWAYS check `node_modules/next/dist/docs/` before writing Next.js-specific code (`AGENTS.md`).
 - **Database:** Neon Postgres + Prisma (`project-id: nameless-sea-98143341`, `org-id: org-shy-pine-65372602`). Branches: `production` (live) and `dev` (local `.env` + tests).
-- **Auth:** Single shared household password cookie (`APP_PASSWORD` + `SESSION_SECRET`).
+- **Auth:** Single shared household session cookie (`SESSION_SECRET`, one-tap `"Go"` welcome screen — no password required).
 - **Build & Tests:**
   - `npm test` (Vitest unit tests)
   - `npm run e2e` (Playwright end-to-end tests)

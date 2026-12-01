@@ -63,13 +63,31 @@ export default function RecipeFilters({ tags }: { tags: Tag[] }) {
   const groups = Array.from(new Set(tags.map((t) => t.group)));
   return (
     <div className="flex flex-col gap-3">
-      <input
-        aria-label="Search recipes"
-        defaultValue={params.get("q") ?? ""}
-        onKeyDown={(e) => { if (e.key === "Enter") setQuery((e.target as HTMLInputElement).value); }}
-        placeholder="Search recipes"
-        className="w-full rounded-full border-2 border-buttercream px-4 py-2"
-      />
+      <form
+        action="/recipes"
+        method="GET"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          setQuery(String(data.get("q") ?? ""));
+        }}
+      >
+        {Array.from(selectedTags).map((id) => (
+          <input key={`tag-${id}`} type="hidden" name="tag" value={id} />
+        ))}
+        {Array.from(selectedFlags).map((name) => (
+          <input key={`flag-${name}`} type="hidden" name="flag" value={name} />
+        ))}
+        {minTaste && <input type="hidden" name="minTaste" value={minTaste} />}
+        {minCost && <input type="hidden" name="minCost" value={minCost} />}
+        <input
+          name="q"
+          aria-label="Search recipes"
+          defaultValue={params.get("q") ?? ""}
+          placeholder="Search recipes"
+          className="w-full rounded-full border-2 border-buttercream px-4 py-2"
+        />
+      </form>
       <div className="flex items-center gap-2 md:hidden">
         <button
           type="button"

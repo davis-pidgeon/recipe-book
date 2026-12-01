@@ -1,42 +1,47 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 export default function LoginForm() {
-  const [password, setPassword] = useState("");
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
-  const router = useRouter();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch("/api/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
-    });
-    if (res.ok) router.push("/recipes");
-    else setError(true);
+    if (pending) return;
+    setPending(true);
+    setError(false);
+    try {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { Accept: "application/json" },
+      });
+      if (res.ok) {
+        // Hard navigation ensures the newly-set session cookie is active across
+        // fresh RSC routes without racing an aborted client transition.
+        window.location.assign("/recipes");
+      } else {
+        setError(true);
+        setPending(false);
+      }
+    } catch {
+      setError(true);
+      setPending(false);
+    }
   }
 
   return (
-    <form onSubmit={submit} className="w-full">
-      <input
-        type="password"
-        aria-label="Password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        className="mt-6 w-full rounded-full border-2 border-buttercream bg-card px-4 py-2 text-center"
-        placeholder="Enter password"
-      />
+    <form action="/api/login" method="POST" onSubmit={submit} className="w-full">
       <button
         type="submit"
-        className="mt-3 w-full rounded-full bg-canyon px-4 py-2 font-bold text-white"
+        disabled={pending}
+        aria-label="Go"
+        className="mt-6 w-full cursor-pointer rounded-full bg-canyon px-4 py-3 text-lg font-bold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-60"
       >
-        Enter
+        {pending ? "Opening…" : "Go"}
       </button>
       {error && (
         <p className="mt-2 text-sm text-canyon">
-          That password didn’t work. Try again.
+          Couldn’t open Recipe Book right now. Try again.
         </p>
       )}
     </form>

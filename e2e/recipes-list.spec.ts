@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Password").fill(process.env.APP_PASSWORD!);
-  await page.getByRole("button", { name: /enter/i }).click();
+  await page.getByRole("button", { name: /^go$/i }).click();
   await expect(page).toHaveURL(/\/recipes/);
 });
 
@@ -24,7 +23,7 @@ test("search filters the list by title", async ({ page }) => {
   await page.getByRole("button", { name: /save recipe/i }).click();
   // wait for the post-create redirect to settle before navigating away,
   // otherwise the in-flight client navigation races with our page.goto.
-  await expect(page).toHaveURL(/\/recipes\/[a-z0-9]+$/);
+  await expect(page).toHaveURL(/\/recipes\/(?!new$)[a-z0-9]+$/);
   await page.waitForLoadState("networkidle");
 
   await page.goto(`/recipes?q=${encodeURIComponent(unique)}`);

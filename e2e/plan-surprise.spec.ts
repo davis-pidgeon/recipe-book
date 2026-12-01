@@ -3,8 +3,7 @@ import { weekStartOf, weekKey, addWeeks } from "@/lib/plan/week";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Password").fill(process.env.APP_PASSWORD!);
-  await page.getByRole("button", { name: /enter/i }).click();
+  await page.getByRole("button", { name: /^go$/i }).click();
   await expect(page).toHaveURL(/\/recipes/);
 });
 

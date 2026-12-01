@@ -36,8 +36,7 @@ test("authenticated app exposes Recipe Book Apple metadata and App & Notificatio
   page,
 }) => {
   await page.goto("/login");
-  await page.getByLabel("Password").fill(process.env.APP_PASSWORD!);
-  await page.getByRole("button", { name: /enter/i }).click();
+  await page.getByRole("button", { name: /^go$/i }).click();
   await expect(page).toHaveURL(/\/recipes/);
 
   const appleTitle = await page
