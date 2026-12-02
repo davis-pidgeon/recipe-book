@@ -85,29 +85,32 @@ export default function RecipePickerSheet({
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col justify-end bg-ink/40" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40 p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]"
+      onClick={onClose}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`Choose ${label.toLowerCase()}`}
-        className="w-full rounded-t-2xl bg-cream p-4 shadow-lg"
+        className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-cream p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl text-canyon">{label}</h2>
+        <div className="flex shrink-0 items-center justify-between gap-2">
+          <h2 className="truncate text-xl text-canyon">{label}</h2>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-full border-2 border-buttercream px-3 py-1"
+            className="min-h-[44px] shrink-0 rounded-full border-2 border-buttercream px-4 py-1"
           >
             Close
           </button>
         </div>
 
         {mode === "note" ? (
-          <div className="mt-4">
+          <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <NoteEditor
               weekStartKey={weekStartKey}
               dayIndex={dayIndex}
@@ -120,14 +123,14 @@ export default function RecipePickerSheet({
             <button
               type="button"
               onClick={() => setMode("recipe")}
-              className="mt-3 text-sm underline"
+              className="mt-3 min-h-[44px] text-sm underline"
             >
               Pick a recipe instead
             </button>
           </div>
         ) : (
-          <div className="mt-4 flex flex-col gap-3">
-            <div>
+          <div className="mt-3 flex min-h-0 flex-1 flex-col gap-3">
+            <div className="shrink-0">
               <label className="text-sm font-bold" htmlFor="recipe-search">
                 Search recipes
               </label>
@@ -136,7 +139,7 @@ export default function RecipePickerSheet({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by title"
-                className="w-full rounded-lg border-2 border-buttercream p-2"
+                className="mt-1 w-full rounded-lg border-2 border-buttercream p-2 text-base"
               />
             </div>
 
@@ -145,7 +148,7 @@ export default function RecipePickerSheet({
                 type="button"
                 onClick={() => setBiasActive((v) => !v)}
                 aria-pressed={biasActive}
-                className={`self-start rounded-full px-3 py-1 text-sm ${
+                className={`shrink-0 self-start rounded-full px-3 py-1 text-sm ${
                   biasActive ? "bg-olive text-white" : "border-2 border-buttercream"
                 }`}
               >
@@ -153,7 +156,7 @@ export default function RecipePickerSheet({
               </button>
             )}
 
-            <div>
+            <div className="shrink-0">
               <p className="text-sm font-bold">Scale</p>
               <div className="mt-1 flex gap-2">
                 {SCALES.map((s) => (
@@ -172,7 +175,7 @@ export default function RecipePickerSheet({
               </div>
             </div>
 
-            <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+            <ul className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain">
               {filtered.length === 0 && (
                 <li className="text-sm text-ink/50">No recipes found.</li>
               )}
@@ -196,7 +199,7 @@ export default function RecipePickerSheet({
             <button
               type="button"
               onClick={() => setMode("note")}
-              className="self-start text-sm underline"
+              className="shrink-0 self-start text-sm underline"
             >
               Just a note instead
             </button>

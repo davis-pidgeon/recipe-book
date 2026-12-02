@@ -51,7 +51,7 @@ export default function NoteEditor({
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="e.g. Leftovers"
-          className="w-full rounded-lg border-2 border-buttercream p-2"
+          className="mt-1 w-full rounded-lg border-2 border-buttercream p-2 text-base"
         />
       </div>
       <div className="flex gap-2">
@@ -59,7 +59,7 @@ export default function NoteEditor({
           type="button"
           onClick={save}
           disabled={isPending || !note.trim()}
-          className="rounded-full bg-canyon px-4 py-2 font-bold text-white disabled:opacity-50"
+          className="min-h-[44px] rounded-full bg-canyon px-4 py-2 font-bold text-white disabled:opacity-50"
         >
           Save
         </button>
@@ -67,7 +67,7 @@ export default function NoteEditor({
           type="button"
           onClick={clear}
           disabled={isPending}
-          className="rounded-full border-2 border-buttercream px-4 py-2 font-bold disabled:opacity-50"
+          className="min-h-[44px] rounded-full border-2 border-buttercream px-4 py-2 font-bold disabled:opacity-50"
         >
           Clear
         </button>

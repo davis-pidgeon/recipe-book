@@ -1,0 +1,42 @@
+{
+  "issueId": "PIDG-17",
+  "title": "Plan recipe UI improvements for Phone",
+  "projectSlug": "recipe-book",
+  "branch": "release/next",
+  "baseBranch": "main",
+  "specPath": "pipeline/specs/PIDG-17.md",
+  "createdAt": "2026-12-02T02:21:30Z",
+  "updatedAt": "2026-12-02T02:23:30Z",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Make RecipePickerSheet a viewport-fixed floating modal with safe-area & iOS focus polish",
+      "files": [
+        "components/plan/RecipePickerSheet.tsx",
+        "components/plan/NoteEditor.tsx"
+      ],
+      "acceptance": "RecipePickerSheet renders fixed inset-0 z-30 centered modal with max-h-[85dvh], safe-area padding, pinned header, internal flex-1 overflow-y-auto recipe list, text-base inputs in search and NoteEditor, min-h-[44px] Close touch target; npm test & npm run build pass",
+      "status": "done",
+      "commit": "t1",
+      "completedAt": "2026-12-02T02:23:30Z"
+    },
+    {
+      "id": "t2",
+      "title": "Add mobile 390x844 viewport E2E test, update slot-switch E2E test, verify full suite & Stage Preview",
+      "files": [
+        "e2e/plan-slot.spec.ts"
+      ],
+      "acceptance": "390x844 mobile viewport E2E confirms RecipePickerSheet opens immediately inside viewport without bottom scroll and clears/selects cleanly; slot-switch E2E dismisses backdrop before opening second slot; npm test, npm run build, and npm run e2e pass; release/next pushed and Vercel Preview verified; screenshot uploaded and moved to pipeline:ready-for-qa",
+      "status": "in_progress",
+      "commit": null
+    },
+    {
+      "id": "t3",
+      "title": "Prod Promotion & Merge to main (GATED on pipeline:ship approval from @davispidgeon81)",
+      "files": [],
+      "acceptance": "Only after pipeline:ship: Next Release train verified clean, release/next merged to main, Vercel Prod verified, PIDG-17 moved to pipeline:released",
+      "status": "waiting_approval",
+      "commit": null
+    }
+  ]
+}
