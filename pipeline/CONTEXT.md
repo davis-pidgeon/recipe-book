@@ -26,4 +26,5 @@
 - **Palette:** Canyon `#DF6D41`, Buttercream `#F7D89A`, Morning Sky `#8DA6CC`, Olive Grove `#AAA648`, cream bg `#FDF6E7`, ink `#2F2A24`.
 - **Fonts:** Fredoka (headers), Nunito (body).
 - **Nav:** 3 tabs — Recipes / Plan / Grocery (bottom tab bar on phone, sidebar on desktop).
+- **Modals & Z-Index:** `BottomTabs` (`z-10`), `CookSheet` (`z-20`), and viewport-fixed floating `RecipePickerSheet` (`z-30`, `max-h-[85dvh]`, safe-area insets).
 - **Art:** Bold, flat, graphic illustration; flat colors, abstract shapes (`public/illustrations/`).
