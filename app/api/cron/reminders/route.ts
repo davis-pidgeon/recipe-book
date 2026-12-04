@@ -8,6 +8,7 @@ import {
   isPushConfigured,
   sendPushNotification,
 } from "@/lib/push";
+import { maybeRunScheduledAutoPlan } from "@/lib/plan/cronSchedule";
 
 function isAuthorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET?.trim();
@@ -28,14 +29,21 @@ async function handleCron(request: Request) {
   const now = new Date();
   const wk = weekKey(weekStartOf(now));
 
-  const [{ slots }, { built, manual }, subscriptions] = await Promise.all([
+  const [{ slots }, { built, manual }, subscriptions, autoPlan] = await Promise.all([
     getWeekPlan(wk),
     getGroceryData(wk),
     prisma.pushSubscription.findMany(),
+    maybeRunScheduledAutoPlan({ force: false }).catch((err: unknown) => ({
+      ran: false,
+      reason: err instanceof Error ? err.message : "Auto-plan check failed",
+      weekStartKey: wk,
+      pushSent: 0,
+      pushFailed: 0,
+    })),
   ]);
 
   if (subscriptions.length === 0) {
-    return NextResponse.json({ ok: true, sent: 0, subscriptions: 0 });
+    return NextResponse.json({ ok: true, sent: 0, subscriptions: 0, autoPlan });
   }
 
   const uncheckedGroceryCount =
@@ -76,6 +84,7 @@ async function handleCron(request: Request) {
     failed,
     dinnerSent: Boolean(dinner),
     grocerySent: Boolean(grocery),
+    autoPlan,
   });
 }
 

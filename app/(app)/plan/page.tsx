@@ -1,10 +1,15 @@
+import prisma from "@/lib/db";
 import { getWeekPlan } from "@/lib/plan/queries";
-import { weekStartOf, weekKey } from "@/lib/plan/week";
+import { parseWeekKey, weekStartOf, weekKey } from "@/lib/plan/week";
 import { computeEmptyCoords } from "@/lib/plan/slots";
+import { resolvePlanningWindow } from "@/lib/plan/window";
+import { getPlannerWindowConfig } from "@/lib/grocery/queries";
 import { listRecipes, listTags } from "@/lib/recipes/queries";
+import type { PlanSummaryJson } from "@/lib/plan/autoPlanner";
 import WeekNav from "@/components/plan/WeekNav";
 import PlanGrid from "@/components/plan/PlanGrid";
 import SurpriseButton from "@/components/plan/SurpriseButton";
+import PlanDraftBanner, { type PlanWeekSyncView } from "@/components/plan/PlanDraftBanner";
 
 export default async function PlanPage({
   searchParams,
@@ -13,7 +18,28 @@ export default async function PlanPage({
 }) {
   const sp = await searchParams;
   const weekStartKey = sp.week ?? weekKey(weekStartOf(new Date()));
-  const { slots } = await getWeekPlan(weekStartKey);
+  const weekStartDate = parseWeekKey(weekStartKey);
+
+  const [{ slots }, windowConfig, weekSyncRow, recipeRows, tags] = await Promise.all([
+    getWeekPlan(weekStartKey),
+    getPlannerWindowConfig(),
+    prisma.planWeekSync.findUnique({ where: { weekStart: weekStartDate } }),
+    listRecipes({}),
+    listTags(),
+  ]);
+
+  const resolvedWindow = resolvePlanningWindow(weekStartKey, windowConfig);
+  const weekSync: PlanWeekSyncView | null = weekSyncRow
+    ? {
+        status: weekSyncRow.status,
+        draftedAt: weekSyncRow.draftedAt?.toISOString() ?? null,
+        approvedAt: weekSyncRow.approvedAt?.toISOString() ?? null,
+        syncedAt: weekSyncRow.syncedAt?.toISOString() ?? null,
+        lastError: weekSyncRow.lastError,
+        summary: (weekSyncRow.summaryJson ?? null) as Partial<PlanSummaryJson> | null,
+      }
+    : null;
+
   const data = slots.map((s) => ({
     dayIndex: s.dayIndex,
     slotKey: s.slotKey,
@@ -23,13 +49,11 @@ export default async function PlanPage({
     recipe: s.recipe ? { id: s.recipe.id, title: s.recipe.title } : null,
     scale: s.recipe ? s.scale : 1,
   }));
-  const recipeRows = await listRecipes({});
   const recipes = recipeRows.map((r) => ({
     id: r.id,
     title: r.title,
     tags: r.tags.map((t) => ({ id: t.id, name: t.name, group: t.group })),
   }));
-  const tags = await listTags();
   const emptyCoords = computeEmptyCoords(data);
 
   return (
@@ -45,6 +69,13 @@ export default async function PlanPage({
           />
         </div>
       </div>
+
+      <PlanDraftBanner
+        weekStartKey={weekStartKey}
+        windowLabel={resolvedWindow.label}
+        weekSync={weekSync}
+      />
+
       {slots.length === 0 && (
         <p className="mt-4 text-ink/70">
           Nothing planned yet — tap a slot to add a meal, or hit surprise me.

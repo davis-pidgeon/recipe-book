@@ -14,13 +14,18 @@ export default async function GroceryPage({
   const sp = await searchParams;
   const weekStartKey =
     (typeof sp.week === "string" ? sp.week : undefined) ?? weekKey(weekStartOf(new Date()));
-  const { built, manual } = await getGroceryData(weekStartKey);
+  const { built, manual, windowLabel } = await getGroceryData(weekStartKey);
   const isEmpty = built.main.length === 0 && built.pantry.length === 0 && manual.length === 0;
 
   return (
     <div className="p-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl text-canyon">Grocery list</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl text-canyon">Grocery list</h1>
+          <p className="mt-0.5 text-xs font-bold text-ink/60" data-testid="grocery-window-label">
+            Shopping window: {windowLabel}
+          </p>
+        </div>
         <div className="flex items-center gap-4">
           <WeekNav weekStartKey={weekStartKey} basePath="/grocery" />
           <ShopKrogerButton />

@@ -20,6 +20,7 @@ describe("proxy public PWA asset allowlist", () => {
     "/api/login",
     "/api/health",
     "/api/cron/reminders",
+    "/api/cron/auto-plan",
   ];
 
   it.each(publicPaths)("allows unauthenticated GET %s without redirect", async (path) => {

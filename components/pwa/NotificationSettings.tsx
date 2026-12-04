@@ -14,6 +14,7 @@ interface SubStatus {
     dinnerReminderEnabled: boolean;
     dinnerReminderHour: number;
     groceryReminderEnabled: boolean;
+    autoPlanReminderEnabled?: boolean;
   } | null;
 }
 
@@ -27,6 +28,7 @@ export default function NotificationSettings() {
   const [vapidPublicKey, setVapidPublicKey] = useState<string | null>(null);
   const [dinnerEnabled, setDinnerEnabled] = useState(true);
   const [groceryEnabled, setGroceryEnabled] = useState(true);
+  const [autoPlanEnabled, setAutoPlanEnabled] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -72,6 +74,7 @@ export default function NotificationSettings() {
         if (data.subscription) {
           setDinnerEnabled(data.subscription.dinnerReminderEnabled);
           setGroceryEnabled(data.subscription.groceryReminderEnabled);
+          setAutoPlanEnabled(data.subscription.autoPlanReminderEnabled ?? true);
         }
       }
 
@@ -120,6 +123,7 @@ export default function NotificationSettings() {
           keys: serialized.keys,
           dinnerReminderEnabled: dinnerEnabled,
           groceryReminderEnabled: groceryEnabled,
+          autoPlanReminderEnabled: autoPlanEnabled,
         }),
       });
       if (!res.ok) {
@@ -158,11 +162,12 @@ export default function NotificationSettings() {
   }
 
   async function handlePrefChange(
-    field: "dinnerReminderEnabled" | "groceryReminderEnabled",
+    field: "dinnerReminderEnabled" | "groceryReminderEnabled" | "autoPlanReminderEnabled",
     value: boolean,
   ) {
     if (field === "dinnerReminderEnabled") setDinnerEnabled(value);
-    else setGroceryEnabled(value);
+    else if (field === "groceryReminderEnabled") setGroceryEnabled(value);
+    else setAutoPlanEnabled(value);
 
     if (!endpoint) return;
     await fetch("/api/push/subscribe", {
@@ -273,6 +278,17 @@ export default function NotificationSettings() {
                       checked={groceryEnabled}
                       onChange={(e) =>
                         handlePrefChange("groceryReminderEnabled", e.target.checked)
+                      }
+                      className="h-5 w-5 accent-canyon"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-3">
+                    <span className="text-ink">Weekly meal plan auto-draft ready</span>
+                    <input
+                      type="checkbox"
+                      checked={autoPlanEnabled}
+                      onChange={(e) =>
+                        handlePrefChange("autoPlanReminderEnabled", e.target.checked)
                       }
                       className="h-5 w-5 accent-canyon"
                     />

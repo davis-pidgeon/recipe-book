@@ -135,3 +135,34 @@ export function buildDailyReminders({
 
   return { dinner, grocery };
 }
+
+export function buildAutoPlanNotification({
+  weekStartKey,
+  windowLabel,
+}: {
+  weekStartKey: string;
+  windowLabel: string;
+}): PushPayload {
+  return {
+    title: "Your week has been planned!",
+    body: `Check & approve your meals for ${windowLabel}, then sync to Google Sheets.`,
+    url: `/plan?week=${weekStartKey}`,
+  };
+}
+
+export async function sendAutoPlanNotifications(
+  subscriptions: StoredPushSubscription[],
+  params: { weekStartKey: string; windowLabel: string },
+  sender?: typeof webpush.sendNotification,
+): Promise<{ sent: number; failed: number }> {
+  if (subscriptions.length === 0) return { sent: 0, failed: 0 };
+  const payload = buildAutoPlanNotification(params);
+  let sent = 0;
+  let failed = 0;
+  for (const sub of subscriptions) {
+    const res = await sendPushNotification(sub, payload, sender);
+    if (res.ok) sent += 1;
+    else failed += 1;
+  }
+  return { sent, failed };
+}

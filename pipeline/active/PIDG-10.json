@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-10.md",
   "createdAt": "2026-12-04T03:40:00Z",
-  "updatedAt": "2026-12-04T03:49:00Z",
+  "updatedAt": "2026-12-04T03:52:30Z",
   "tasks": [
     {
       "id": "t1",
@@ -88,8 +88,9 @@
         "app/(app)/grocery/page.tsx"
       ],
       "acceptance": "NotificationSettings adds autoPlanReminderEnabled; /api/cron/auto-plan and /api/cron/reminders trigger configurable auto-drafts idempotently and fire 'Your week has been planned!' Web Push; /settings manages auto-draft schedule, planning window, and Google sync; /plan shows draft status, planner mode, coach summary, and Approve & Sync CTA; /grocery reflects configured window",
-      "status": "in_progress",
-      "commit": null
+      "status": "done",
+      "commit": "t4",
+      "completedAt": "2026-12-04T03:52:30Z"
     },
     {
       "id": "t5",
@@ -99,7 +100,7 @@
         "pipeline/CONTEXT.md"
       ],
       "acceptance": "Playwright E2E tests pass for /settings planner config, /plan draft/approve banner, and /grocery configured window; npm test, npm run build, and npm run e2e pass cleanly on Neon dev; release/next pushed, Vercel Preview verified, and PIDG-10 moved to pipeline:ready-for-qa with Service Account sharing instructions",
-      "status": "pending",
+      "status": "in_progress",
       "commit": null
     },
     {

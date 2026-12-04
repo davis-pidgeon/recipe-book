@@ -15,6 +15,7 @@ export async function GET(request: Request) {
             dinnerReminderEnabled: true,
             dinnerReminderHour: true,
             groceryReminderEnabled: true,
+            autoPlanReminderEnabled: true,
           },
         })
       : Promise.resolve(null),
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
     dinnerReminderEnabled?: boolean;
     dinnerReminderHour?: number;
     groceryReminderEnabled?: boolean;
+    autoPlanReminderEnabled?: boolean;
   };
 
   if (!data.endpoint || typeof data.endpoint !== "string") {
@@ -62,6 +64,9 @@ export async function POST(request: Request) {
       : {}),
     ...(typeof data.groceryReminderEnabled === "boolean"
       ? { groceryReminderEnabled: data.groceryReminderEnabled }
+      : {}),
+    ...(typeof data.autoPlanReminderEnabled === "boolean"
+      ? { autoPlanReminderEnabled: data.autoPlanReminderEnabled }
       : {}),
   };
 
@@ -86,6 +91,7 @@ export async function POST(request: Request) {
         dinnerReminderEnabled: saved.dinnerReminderEnabled,
         dinnerReminderHour: saved.dinnerReminderHour,
         groceryReminderEnabled: saved.groceryReminderEnabled,
+        autoPlanReminderEnabled: saved.autoPlanReminderEnabled,
       },
     });
   }
@@ -108,6 +114,7 @@ export async function POST(request: Request) {
       dinnerReminderEnabled: updated.dinnerReminderEnabled,
       dinnerReminderHour: updated.dinnerReminderHour,
       groceryReminderEnabled: updated.groceryReminderEnabled,
+      autoPlanReminderEnabled: updated.autoPlanReminderEnabled,
     },
   });
 }
