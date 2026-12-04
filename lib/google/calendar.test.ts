@@ -121,5 +121,34 @@ describe("google calendar meal-conflict classifier", () => {
     expect(conflicts[0].summary).toBe("Date night dinner");
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain("Courtney.eagle.01@gmail.com");
+    expect(warnings[0]).toContain("not shared with your Service Account yet");
+  });
+
+  it("formats 404 Not Found JSON errors as plain-English sharing instructions", async () => {
+    const mockFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          error: {
+            errors: [{ domain: "global", reason: "notFound", message: "Not Found" }],
+            code: 404,
+            message: "Not Found",
+          },
+        }),
+        { status: 404 },
+      );
+
+    const { conflicts, warnings } = await fetchCalendarMealConflicts({
+      calendarIds: ["Courtney.eagle.01@gmail.com"],
+      timeMinIso: "2026-12-04T00:00:00Z",
+      timeMaxIso: "2026-12-11T23:59:59Z",
+      accessToken: "mock-token",
+      fetchImpl: mockFetch,
+    });
+
+    expect(conflicts).toHaveLength(0);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("Courtney.eagle.01@gmail.com");
+    expect(warnings[0]).toContain("404");
+    expect(warnings[0]).not.toContain("{");
   });
 });

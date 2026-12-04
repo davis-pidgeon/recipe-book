@@ -211,8 +211,9 @@
         "pipeline/active/PIDG-10.json"
       ],
       "acceptance": "fetchCalendarMealConflicts parses Google Calendar API errors and emits concise plain-English sharing instructions on 403/404 instead of raw truncated JSON; unit tests pass",
-      "status": "in_progress",
-      "commit": null
+      "status": "done",
+      "commit": "t13",
+      "completedAt": "2026-12-04T20:33:50Z"
     },
     {
       "id": "t14",
@@ -221,7 +222,7 @@
         "pipeline/active/PIDG-10.json"
       ],
       "acceptance": "npm test, npm run build, and e2e/planner-sync.spec.ts pass; Stage Preview builds; 5/5 consecutive live POST /api/plan/draft calls return plannerMode=gemini-flash with clean warnings; PIDG-10 transitioned to pipeline:ready-for-qa",
-      "status": "pending",
+      "status": "in_progress",
       "commit": null
     },
     {

@@ -235,9 +235,24 @@ export async function fetchCalendarMealConflicts(options: {
     });
     if (!res.ok) {
       const body = await res.text().catch(() => "");
-      warnings.push(
-        `Calendar '${calendarId}' unavailable (${res.status}): ${body.slice(0, 120)}`,
-      );
+      if (res.status === 404 || res.status === 403) {
+        warnings.push(
+          `Calendar '${calendarId}' is not shared with your Service Account yet (${res.status}) — share it in Google Calendar ("See all event details") or remove it in Planner settings.`,
+        );
+      } else {
+        let detail = body.replace(/\s+/g, " ").trim();
+        try {
+          const parsedErr = JSON.parse(body) as { error?: { message?: string } };
+          if (parsedErr?.error?.message) {
+            detail = parsedErr.error.message.replace(/\s+/g, " ").trim();
+          }
+        } catch {
+          // Non-JSON error body
+        }
+        warnings.push(
+          `Calendar '${calendarId}' unavailable (${res.status})${detail ? `: ${detail.slice(0, 120)}` : ""}`,
+        );
+      }
       continue;
     }
 
