@@ -222,8 +222,9 @@
         "pipeline/active/PIDG-10.json"
       ],
       "acceptance": "npm test, npm run build, and e2e/planner-sync.spec.ts pass; Stage Preview builds; 5/5 consecutive live POST /api/plan/draft calls return plannerMode=gemini-flash with clean warnings; PIDG-10 transitioned to pipeline:ready-for-qa",
-      "status": "in_progress",
-      "commit": null
+      "status": "done",
+      "commit": "t14",
+      "completedAt": "2026-12-04T20:35:30Z"
     },
     {
       "id": "t6",
