@@ -64,6 +64,191 @@ function stripJsonCodeFences(raw: string): string {
   return match ? match[1].trim() : trimmed;
 }
 
+function parseGeminiJsonPayload(rawText: string): unknown {
+  const stripped = stripJsonCodeFences(rawText);
+  try {
+    return JSON.parse(stripped);
+  } catch {
+    const firstObj = stripped.indexOf("{");
+    const lastObj = stripped.lastIndexOf("}");
+    if (firstObj >= 0 && lastObj > firstObj) {
+      try {
+        return JSON.parse(stripped.slice(firstObj, lastObj + 1));
+      } catch {
+        // try array below
+      }
+    }
+    const firstArr = stripped.indexOf("[");
+    const lastArr = stripped.lastIndexOf("]");
+    if (firstArr >= 0 && lastArr > firstArr) {
+      return JSON.parse(stripped.slice(firstArr, lastArr + 1));
+    }
+    throw new Error("Gemini returned invalid JSON");
+  }
+}
+
+interface RawAiSelection {
+  slotRef?: string;
+  recipeId?: string | null;
+  quickStapleNote?: string | null;
+  sourceStatus?: string;
+  coachNote?: string;
+}
+
+function normalizeSelectionItem(
+  item: unknown,
+  fallbackSlotRef?: string,
+): RawAiSelection | null {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+  const rec = item as Record<string, unknown>;
+  const slotRef =
+    typeof rec.slotRef === "string"
+      ? rec.slotRef
+      : typeof rec.slot_ref === "string"
+        ? rec.slot_ref
+        : fallbackSlotRef;
+  if (!slotRef || !slotRef.trim()) return null;
+
+  const rawRecipeId = rec.recipeId ?? rec.recipe_id;
+  const rawQuick = rec.quickStapleNote ?? rec.quick_staple_note;
+  const rawStatus = rec.sourceStatus ?? rec.source_status;
+  const rawNote = rec.coachNote ?? rec.coach_note;
+
+  return {
+    slotRef: slotRef.trim(),
+    recipeId: typeof rawRecipeId === "string" ? rawRecipeId.trim() : null,
+    quickStapleNote: typeof rawQuick === "string" ? rawQuick : null,
+    sourceStatus: typeof rawStatus === "string" ? rawStatus : undefined,
+    coachNote: typeof rawNote === "string" ? rawNote : undefined,
+  };
+}
+
+function extractGeminiPlanSelections(rawText: string):
+  | { ok: true; coachSummary?: string; selections: RawAiSelection[] }
+  | { ok: false; reason: string } {
+  let parsed: unknown;
+  try {
+    parsed = parseGeminiJsonPayload(rawText);
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      reason: err instanceof Error ? err.message : "Gemini returned invalid JSON",
+    };
+  }
+
+  const normalizeList = (arr: unknown[]): RawAiSelection[] =>
+    arr
+      .map((item) => normalizeSelectionItem(item))
+      .filter((item): item is RawAiSelection => item !== null);
+
+  if (Array.isArray(parsed)) {
+    const selections = normalizeList(parsed);
+    if (selections.length > 0) {
+      return { ok: true, selections };
+    }
+    return { ok: false, reason: "Gemini JSON array had no valid selections" };
+  }
+
+  if (!parsed || typeof parsed !== "object") {
+    return { ok: false, reason: "Gemini JSON missing selections array" };
+  }
+
+  const obj = parsed as Record<string, unknown>;
+  const coachSummary =
+    typeof obj.coachSummary === "string"
+      ? obj.coachSummary
+      : typeof obj.coach_summary === "string"
+        ? obj.coach_summary
+        : undefined;
+
+  const directArrayKeys = [
+    "selections",
+    "mealPlan",
+    "meal_plan",
+    "plan",
+    "meals",
+    "results",
+    "items",
+    "slots",
+  ];
+  for (const key of directArrayKeys) {
+    if (Array.isArray(obj[key])) {
+      return {
+        ok: true,
+        coachSummary,
+        selections: normalizeList(obj[key] as unknown[]),
+      };
+    }
+  }
+
+  // Handle wrapped objects like { outputFormat: { selections: [...] } } or { data: { selections: [...] } }
+  for (const wrapKey of ["outputFormat", "data", "response", "result"]) {
+    const inner = obj[wrapKey];
+    if (inner && typeof inner === "object") {
+      if (Array.isArray(inner)) {
+        return { ok: true, coachSummary, selections: normalizeList(inner) };
+      }
+      const innerObj = inner as Record<string, unknown>;
+      if (Array.isArray(innerObj.selections)) {
+        const innerSummary =
+          typeof innerObj.coachSummary === "string"
+            ? innerObj.coachSummary
+            : coachSummary;
+        return {
+          ok: true,
+          coachSummary: innerSummary,
+          selections: normalizeList(innerObj.selections),
+        };
+      }
+    }
+  }
+
+  // Handle object map keyed by slotRef (e.g. { "2026-12-05:breakfast": { recipeId: "..." } })
+  const mappedSelections: RawAiSelection[] = [];
+  for (const [k, v] of Object.entries(obj)) {
+    if (/^\d{4}-\d{2}-\d{2}:/.test(k)) {
+      const norm = normalizeSelectionItem(v, k);
+      if (norm) mappedSelections.push(norm);
+    }
+  }
+  if (mappedSelections.length > 0) {
+    return { ok: true, coachSummary, selections: mappedSelections };
+  }
+
+  const keys = Object.keys(obj).slice(0, 6).join(", ");
+  return {
+    ok: false,
+    reason: keys
+      ? `Gemini JSON missing selections array (keys: ${keys})`
+      : "Gemini JSON missing selections array",
+  };
+}
+
+const GEMINI_PLAN_RESPONSE_SCHEMA = {
+  type: "OBJECT",
+  required: ["coachSummary", "selections"],
+  properties: {
+    coachSummary: { type: "STRING" },
+    selections: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        required: ["slotRef", "sourceStatus", "coachNote"],
+        properties: {
+          slotRef: { type: "STRING" },
+          recipeId: { type: "STRING", nullable: true },
+          quickStapleNote: { type: "STRING", nullable: true },
+          sourceStatus: {
+            type: "STRING",
+            enum: ["Home Cooked", "Batch Prep", "Quick Staple"],
+          },
+          coachNote: { type: "STRING" },
+        },
+      },
+    },
+  },
+} as const;
+
 export interface PlannerSelection {
   slotRef: string;
   recipeId: string | null;
@@ -431,11 +616,29 @@ export async function selectMealsWithGeminiOrFallback(params: {
     const generationConfig: Record<string, unknown> = {
       responseMimeType: "application/json",
     };
+    const requestBody: Record<string, unknown> = {
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: JSON.stringify(compactPayload) }],
+        },
+      ],
+      generationConfig,
+    };
+
     if (includeOptionalConfig) {
       generationConfig.temperature = 0.3;
+      generationConfig.responseSchema = GEMINI_PLAN_RESPONSE_SCHEMA;
       if (targetModel.startsWith("gemini-2.5")) {
         generationConfig.thinkingConfig = { thinkingBudget: 0 };
       }
+      requestBody.systemInstruction = {
+        parts: [
+          {
+            text: "You are a nutrition meal planner. Respond ONLY with a single JSON object containing `coachSummary` (string) and `selections` (array of slot picks matching `openSlots`).",
+          },
+        ],
+      };
     }
 
     try {
@@ -447,15 +650,7 @@ export async function selectMealsWithGeminiOrFallback(params: {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
-          body: JSON.stringify({
-            contents: [
-              {
-                role: "user",
-                parts: [{ text: JSON.stringify(compactPayload) }],
-              },
-            ],
-            generationConfig,
-          }),
+          body: JSON.stringify(requestBody),
         },
       );
 
@@ -508,54 +703,29 @@ export async function selectMealsWithGeminiOrFallback(params: {
     }
   };
 
-  try {
-    let callResult = await attemptGeminiCall(model, true);
+  const fallback = deterministicSelectMeals(params);
+  const fallbackByRef = new Map(fallback.selections.map((s) => [s.slotRef, s]));
+
+  const evaluateModel = async (
+    targetModel: string,
+  ): Promise<
+    | { ok: true; outcome: MealSelectionOutcome }
+    | { ok: false; status: number | null; reason: string }
+  > => {
+    let callResult = await attemptGeminiCall(targetModel, true);
     if (!callResult.ok && callResult.status === 400) {
-      callResult = await attemptGeminiCall(model, false);
+      callResult = await attemptGeminiCall(targetModel, false);
     }
-    if (
-      !callResult.ok &&
-      !params.model?.trim() &&
-      model !== FALLBACK_GEMINI_MODEL &&
-      (callResult.status === null ||
-        callResult.status === 404 ||
-        callResult.status === 429 ||
-        callResult.status >= 500)
-    ) {
-      callResult = await attemptGeminiCall(FALLBACK_GEMINI_MODEL, true);
-      if (!callResult.ok && callResult.status === 400) {
-        callResult = await attemptGeminiCall(FALLBACK_GEMINI_MODEL, false);
-      }
-    }
-
     if (!callResult.ok) {
-      return deterministicSelectMeals({
-        ...params,
-        fallbackReason: callResult.reason,
-      });
+      return callResult;
     }
 
-    const parsed = JSON.parse(stripJsonCodeFences(callResult.text)) as {
-      coachSummary?: string;
-      selections?: Array<{
-        slotRef?: string;
-        recipeId?: string | null;
-        quickStapleNote?: string | null;
-        sourceStatus?: string;
-        coachNote?: string;
-      }>;
-    };
-
-    if (!Array.isArray(parsed.selections)) {
-      return deterministicSelectMeals({
-        ...params,
-        fallbackReason: "Gemini JSON missing selections array",
-      });
+    const extracted = extractGeminiPlanSelections(callResult.text);
+    if (!extracted.ok) {
+      return { ok: false, status: 200, reason: extracted.reason };
     }
 
-    const bySlotRef = new Map(parsed.selections.map((s) => [s.slotRef, s]));
-    const fallback = deterministicSelectMeals(params);
-    const fallbackByRef = new Map(fallback.selections.map((s) => [s.slotRef, s]));
+    const bySlotRef = new Map(extracted.selections.map((s) => [s.slotRef, s]));
     let aiMatchedCount = 0;
 
     const validatedSelections: PlannerSelection[] = params.openSlots.map((slot) => {
@@ -597,23 +767,51 @@ export async function selectMealsWithGeminiOrFallback(params: {
     });
 
     if (aiMatchedCount === 0) {
-      return deterministicSelectMeals({
-        ...params,
-        fallbackReason: "Gemini returned no valid slot selections",
-      });
+      return {
+        ok: false,
+        status: 200,
+        reason: "Gemini returned no valid slot selections",
+      };
     }
 
     return {
-      plannerMode: "gemini-flash",
-      coachSummary:
-        parsed.coachSummary?.trim() || fallback.coachSummary,
-      selections: validatedSelections,
+      ok: true,
+      outcome: {
+        plannerMode: "gemini-flash",
+        coachSummary: extracted.coachSummary?.trim() || fallback.coachSummary,
+        selections: validatedSelections,
+      },
+    };
+  };
+
+  try {
+    let modelResult = await evaluateModel(model);
+    if (
+      !modelResult.ok &&
+      !params.model?.trim() &&
+      model !== FALLBACK_GEMINI_MODEL &&
+      (modelResult.status === null ||
+        modelResult.status === 200 ||
+        modelResult.status === 404 ||
+        modelResult.status === 429 ||
+        modelResult.status >= 500)
+    ) {
+      modelResult = await evaluateModel(FALLBACK_GEMINI_MODEL);
+    }
+
+    if (modelResult.ok) {
+      return modelResult.outcome;
+    }
+
+    return {
+      ...fallback,
+      fallbackReason: modelResult.reason,
     };
   } catch (err: unknown) {
-    return deterministicSelectMeals({
-      ...params,
+    return {
+      ...fallback,
       fallbackReason:
         err instanceof Error ? err.message : "Gemini request failed",
-    });
+    };
   }
 }

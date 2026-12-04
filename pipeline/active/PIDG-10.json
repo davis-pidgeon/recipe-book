@@ -190,6 +190,41 @@
       "completedAt": "2026-12-04T20:20:00Z"
     },
     {
+      "id": "t12",
+      "title": "Enforce Gemini responseSchema, tolerant JSON normalization, and fallback-model retry on malformed/empty JSON",
+      "files": [
+        "lib/plan/geminiSelector.ts",
+        "lib/plan/autoPlanner.test.ts",
+        "pipeline/active/PIDG-10.json"
+      ],
+      "acceptance": "geminiSelector sends responseSchema + systemInstruction (with 400 fallback), normalizes wrapped/array/snake_case JSON shapes, retries gemini-3-flash-preview when primary returns missing/invalid selections, and passes all unit tests",
+      "status": "done",
+      "commit": "t12",
+      "completedAt": "2026-12-04T20:33:30Z"
+    },
+    {
+      "id": "t13",
+      "title": "Format Google Calendar 404/403 warnings cleanly in plain English without raw JSON",
+      "files": [
+        "lib/google/calendar.ts",
+        "lib/google/calendar.test.ts",
+        "pipeline/active/PIDG-10.json"
+      ],
+      "acceptance": "fetchCalendarMealConflicts parses Google Calendar API errors and emits concise plain-English sharing instructions on 403/404 instead of raw truncated JSON; unit tests pass",
+      "status": "in_progress",
+      "commit": null
+    },
+    {
+      "id": "t14",
+      "title": "Run full tests, build, push release/next, and stress-test live Stage /api/plan/draft 5x consecutively",
+      "files": [
+        "pipeline/active/PIDG-10.json"
+      ],
+      "acceptance": "npm test, npm run build, and e2e/planner-sync.spec.ts pass; Stage Preview builds; 5/5 consecutive live POST /api/plan/draft calls return plannerMode=gemini-flash with clean warnings; PIDG-10 transitioned to pipeline:ready-for-qa",
+      "status": "pending",
+      "commit": null
+    },
+    {
       "id": "t6",
       "title": "Prod Promotion & Merge to main (GATED on pipeline:ship approval from @davispidgeon81)",
       "files": [],

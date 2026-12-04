@@ -693,4 +693,129 @@ describe("Courtney 4-8 week trend learning & AI prompt context", () => {
       "Gemini API returned 402: Your prepayment credits are depleted. Please go to AI Studio.",
     );
   });
+
+  it("sends responseSchema, normalizes wrapped/array/snake_case JSON, and retries fallback model on missing selections", async () => {
+    let sentSchema: unknown;
+    const arrayFetch: typeof fetch = async (_url, init) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        generationConfig?: { responseSchema?: unknown };
+      };
+      sentSchema = body.generationConfig?.responseSchema;
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify([
+                      {
+                        slot_ref: "2026-12-14:lunch-courtney",
+                        recipe_id: "r-courtney-salad",
+                        source_status: "Home Cooked",
+                        coach_note: "Courtney lunch pick",
+                      },
+                    ]),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    };
+
+    const slot: PlannerOpenSlot = {
+      slotRef: "2026-12-14:lunch-courtney",
+      dateKey: "2026-12-14",
+      dayName: "Mon",
+      utcDay: 1,
+      meal: "lunch",
+      slotKey: "lunch-courtney",
+      label: "Lunch (Courtney)",
+      fuelTier: "Rest/Cut",
+      trainingLoad: "Rest",
+      preferenceProfile: "courtney-trend",
+      preferBatchPrep: false,
+      preferQuickStaple: false,
+      isRaceRecovery: false,
+      protectCarbs: false,
+      allowedRecipeIds: ["r-courtney-salad", "r-davis-carb-bowl"],
+    };
+
+    const arrayOut = await selectMealsWithGeminiOrFallback({
+      openSlots: [slot],
+      recipes: trendRecipes,
+      pantryInStock: [],
+      recentRecipeIds: [],
+      targets: TARGETS,
+      apiKey: "test-gemini-key",
+      fetchImpl: arrayFetch,
+    });
+    expect(sentSchema).toBeTruthy();
+    expect(arrayOut.plannerMode).toBe("gemini-flash");
+    expect(arrayOut.selections[0].recipeId).toBe("r-courtney-salad");
+    expect(arrayOut.selections[0].coachNote).toBe("Courtney lunch pick");
+
+    const calledUrls: string[] = [];
+    const missingThenValidFetch: typeof fetch = async (url) => {
+      calledUrls.push(String(url));
+      if (calledUrls.length === 1) {
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [{ text: JSON.stringify({ coachSummary: "Oops missing selections" }) }],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      mealPlan: [
+                        {
+                          slotRef: "2026-12-14:lunch-courtney",
+                          recipeId: "r-courtney-salad",
+                          sourceStatus: "Home Cooked",
+                          coachNote: "Recovered via fallback model",
+                        },
+                      ],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    };
+
+    const recovered = await selectMealsWithGeminiOrFallback({
+      openSlots: [slot],
+      recipes: trendRecipes,
+      pantryInStock: [],
+      recentRecipeIds: [],
+      targets: TARGETS,
+      apiKey: "test-gemini-key",
+      fetchImpl: missingThenValidFetch,
+    });
+
+    expect(calledUrls.length).toBe(2);
+    expect(calledUrls[0]).toContain("gemini-3.5-flash-lite:");
+    expect(calledUrls[1]).toContain("gemini-3-flash-preview:");
+    expect(recovered.plannerMode).toBe("gemini-flash");
+    expect(recovered.selections[0].recipeId).toBe("r-courtney-salad");
+  });
 });
