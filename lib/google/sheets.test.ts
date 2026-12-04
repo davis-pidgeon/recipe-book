@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   clearGoogleTokenCache,
   createServiceAccountJwt,
+  decryptServiceAccountJson,
+  encryptServiceAccountJson,
   getGoogleAccessToken,
   getGoogleAuthStatus,
   parseServiceAccountJson,
+  validateServiceAccountSigning,
 } from "./auth";
 import {
   encodeSheetRange,
@@ -89,6 +92,31 @@ describe("google auth & service account parsing", () => {
     expect(t1).toBe("tok-123");
     expect(t2).toBe("tok-123");
     expect(calls).toBe(1);
+  });
+
+  it("encrypts/decrypts service account JSON and tolerates accidental outer or smart quotes", () => {
+    const { privateKey } = generateKeyPairSync("rsa", {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: "pkcs8", format: "pem" },
+      publicKeyEncoding: { type: "spki", format: "pem" },
+    });
+    const raw = JSON.stringify({
+      type: "service_account",
+      client_email: "upload-test@test.iam.gserviceaccount.com",
+      private_key: privateKey,
+    });
+    const wrappedSmart = `'${raw.replace(/"/g, "\u201c")}'`;
+    const parsed = parseServiceAccountJson(wrappedSmart);
+    expect(parsed.creds?.client_email).toBe(
+      "upload-test@test.iam.gserviceaccount.com",
+    );
+    expect(() => validateServiceAccountSigning(parsed.creds!)).not.toThrow();
+
+    const encrypted = encryptServiceAccountJson(raw, "test-secret-key");
+    expect(encrypted.startsWith("v1:")).toBe(true);
+    expect(encrypted).not.toContain("upload-test@test.iam.gserviceaccount.com");
+    expect(decryptServiceAccountJson(encrypted, "test-secret-key")).toBe(raw);
+    expect(decryptServiceAccountJson(encrypted, "wrong-secret")).toBeNull();
   });
 });
 

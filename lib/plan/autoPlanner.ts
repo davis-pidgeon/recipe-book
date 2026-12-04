@@ -5,8 +5,8 @@ import {
   DEFAULT_SHEET_ID,
   GOOGLE_CALENDAR_READONLY_SCOPE,
   GOOGLE_SHEETS_SCOPE,
+  getEffectiveGoogleAuthStatus,
   getGoogleAccessToken,
-  getGoogleAuthStatus,
 } from "@/lib/google/auth";
 import {
   TAB_DAILY_NUTRITION_LOG,
@@ -181,7 +181,7 @@ export async function loadGoogleAutoPlanInputs(options: {
   endDateKey: string;
   fetchImpl?: typeof fetch;
 }): Promise<AutoPlanInputs> {
-  const authStatus = getGoogleAuthStatus();
+  const authStatus = await getEffectiveGoogleAuthStatus();
   if (!authStatus.configured) {
     return {
       dailyTargets: parseDailyNutritionTargets([]),

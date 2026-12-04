@@ -1,4 +1,10 @@
-import { createSign } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createSign,
+  randomBytes,
+} from "node:crypto";
 
 export const DEFAULT_SHEET_ID = "1rbqEkCPwmqTRVknMjvR-2YSLS4CQhiWLB7fddP5F2j0";
 export const DEFAULT_CALENDAR_IDS = [
@@ -19,6 +25,7 @@ export interface ServiceAccountCredentials {
 export interface GoogleAuthStatus {
   configured: boolean;
   clientEmail: string | null;
+  source?: "env" | "uploaded" | "none";
   error?: string;
 }
 
@@ -38,6 +45,74 @@ function base64UrlEncode(input: Buffer | string): string {
     .replace(/=+$/, "");
 }
 
+function normalizeSmartAndOuterQuotes(input: string): string {
+  let value = input.trim().replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'");
+  if (
+    (value.startsWith("'") && value.endsWith("'")) ||
+    (value.startsWith('"') && value.endsWith('"'))
+  ) {
+    const inner = value.slice(1, -1).trim();
+    if (inner.startsWith("{") || /^[A-Za-z0-9+/=]+$/.test(inner)) {
+      value = inner;
+    }
+  }
+  return value;
+}
+
+export function getServiceAccountEncryptionSecret(): string {
+  const secret =
+    process.env.SESSION_SECRET?.trim() ||
+    process.env.CRON_SECRET?.trim() ||
+    process.env.APP_PASSWORD?.trim();
+  if (!secret) {
+    throw new Error(
+      "Server encryption secret (SESSION_SECRET) is not configured",
+    );
+  }
+  return secret;
+}
+
+function deriveAesKey(secret: string): Buffer {
+  return createHash("sha256").update(secret, "utf8").digest();
+}
+
+export function encryptServiceAccountJson(
+  rawJson: string,
+  secret = getServiceAccountEncryptionSecret(),
+): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", deriveAesKey(secret), iv);
+  const encrypted = Buffer.concat([
+    cipher.update(rawJson, "utf8"),
+    cipher.final(),
+  ]);
+  const tag = cipher.getAuthTag();
+  return `v1:${iv.toString("base64")}:${tag.toString("base64")}:${encrypted.toString("base64")}`;
+}
+
+export function decryptServiceAccountJson(
+  payload: string | null | undefined,
+  secret = getServiceAccountEncryptionSecret(),
+): string | null {
+  if (!payload || !payload.startsWith("v1:")) return null;
+  const parts = payload.split(":");
+  if (parts.length !== 4) return null;
+  try {
+    const iv = Buffer.from(parts[1], "base64");
+    const tag = Buffer.from(parts[2], "base64");
+    const encrypted = Buffer.from(parts[3], "base64");
+    const decipher = createDecipheriv("aes-256-gcm", deriveAesKey(secret), iv);
+    decipher.setAuthTag(tag);
+    const decrypted = Buffer.concat([
+      decipher.update(encrypted),
+      decipher.final(),
+    ]);
+    return decrypted.toString("utf8");
+  } catch {
+    return null;
+  }
+}
+
 export function parseServiceAccountJson(
   rawJson: string | undefined = process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
 ): { creds: ServiceAccountCredentials | null; error?: string } {
@@ -46,12 +121,18 @@ export function parseServiceAccountJson(
     return { creds: null, error: "GOOGLE_SERVICE_ACCOUNT_JSON is not set" };
   }
 
+  const normalized = normalizeSmartAndOuterQuotes(trimmed);
   const candidates = [trimmed];
-  if (!trimmed.startsWith("{")) {
-    try {
-      candidates.push(Buffer.from(trimmed, "base64").toString("utf8"));
-    } catch {
-      // Ignore base64 decode errors; fall through to JSON parse error below
+  if (normalized !== trimmed) {
+    candidates.push(normalized);
+  }
+  for (const seed of [trimmed, normalized]) {
+    if (!seed.startsWith("{")) {
+      try {
+        candidates.push(Buffer.from(seed, "base64").toString("utf8"));
+      } catch {
+        // Ignore base64 decode errors; fall through to JSON parse error below
+      }
     }
   }
 
@@ -86,14 +167,53 @@ export function parseServiceAccountJson(
   };
 }
 
+export function validateServiceAccountSigning(
+  creds: ServiceAccountCredentials,
+): void {
+  createServiceAccountJwt(creds, [GOOGLE_SHEETS_SCOPE]);
+}
+
 export function getGoogleAuthStatus(
   rawJson: string | undefined = process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
 ): GoogleAuthStatus {
   const { creds, error } = parseServiceAccountJson(rawJson);
   if (!creds) {
-    return { configured: false, clientEmail: null, error };
+    return { configured: false, clientEmail: null, source: "none", error };
   }
-  return { configured: true, clientEmail: creds.client_email };
+  return { configured: true, clientEmail: creds.client_email, source: "env" };
+}
+
+async function resolveStoredServiceAccountRawJson(): Promise<string | null> {
+  try {
+    const { default: prisma } = await import("@/lib/db");
+    const row = await prisma.plannerConfig.findUnique({
+      where: { id: "default" },
+      select: { encryptedServiceAccountJson: true },
+    });
+    if (!row?.encryptedServiceAccountJson) return null;
+    return decryptServiceAccountJson(row.encryptedServiceAccountJson);
+  } catch {
+    return null;
+  }
+}
+
+export async function getEffectiveGoogleAuthStatus(): Promise<GoogleAuthStatus> {
+  const envStatus = getGoogleAuthStatus();
+  if (envStatus.configured) {
+    return envStatus;
+  }
+  const storedRaw = await resolveStoredServiceAccountRawJson();
+  if (storedRaw) {
+    const parsed = parseServiceAccountJson(storedRaw);
+    if (parsed.creds) {
+      return {
+        configured: true,
+        clientEmail: parsed.creds.client_email,
+        source: "uploaded",
+      };
+    }
+  }
+  return envStatus;
 }
 
 export function getDefaultGoogleEnv(): {
@@ -147,7 +267,14 @@ export async function getGoogleAccessToken(
     nowMs?: number;
   } = {},
 ): Promise<string> {
-  const { creds, error } = parseServiceAccountJson(options.rawJson);
+  let parsed = parseServiceAccountJson(options.rawJson);
+  if (!parsed.creds && options.rawJson === undefined) {
+    const storedRaw = await resolveStoredServiceAccountRawJson();
+    if (storedRaw) {
+      parsed = parseServiceAccountJson(storedRaw);
+    }
+  }
+  const { creds, error } = parsed;
   if (!creds) {
     throw new Error(error || "Google Service Account credentials not configured");
   }

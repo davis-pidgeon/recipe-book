@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import prisma from "@/lib/db";
-import { getGoogleAuthStatus } from "@/lib/google/auth";
+import { getEffectiveGoogleAuthStatus } from "@/lib/google/auth";
 import { normalizeDayOfWeek, normalizeMealPeriod } from "@/lib/plan/window";
 
-function serializeResponse(
+async function serializeResponse(
   config: Awaited<ReturnType<typeof prisma.plannerConfig.upsert>>,
 ) {
   return {
@@ -24,7 +24,7 @@ function serializeResponse(
       lastAutoDraftWindowKey: config.lastAutoDraftWindowKey,
       lastAutoDraftAt: config.lastAutoDraftAt?.toISOString() ?? null,
     },
-    googleStatus: getGoogleAuthStatus(),
+    googleStatus: await getEffectiveGoogleAuthStatus(),
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
   };
 }
@@ -35,7 +35,7 @@ export async function GET() {
     update: {},
     create: { id: "default" },
   });
-  return NextResponse.json(serializeResponse(config));
+  return NextResponse.json(await serializeResponse(config));
 }
 
 export async function POST(request: Request) {
@@ -129,5 +129,5 @@ export async function POST(request: Request) {
   revalidatePath("/plan");
   revalidatePath("/grocery");
 
-  return NextResponse.json(serializeResponse(updated));
+  return NextResponse.json(await serializeResponse(updated));
 }

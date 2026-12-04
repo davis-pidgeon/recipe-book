@@ -21,6 +21,7 @@ interface PlannerConfigData {
 interface GoogleStatusData {
   configured: boolean;
   clientEmail: string | null;
+  source?: "env" | "uploaded" | "none";
   error?: string;
 }
 
@@ -52,6 +53,9 @@ export default function PlannerSettings() {
   const [calendarText, setCalendarText] = useState("");
   const [googleStatus, setGoogleStatus] = useState<GoogleStatusData | null>(null);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
+  const [uploadingKey, setUploadingKey] = useState(false);
+  const [keyMessage, setKeyMessage] = useState<string | null>(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [draftWeekLink, setDraftWeekLink] = useState<string | null>(null);
 
@@ -137,6 +141,64 @@ export default function PlannerSettings() {
     }
   }
 
+  async function handleKeyFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingKey(true);
+    setKeyMessage(null);
+    try {
+      const rawJson = await file.text();
+      const res = await fetch("/api/settings/planner/google-key", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawJson }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        googleStatus?: GoogleStatusData;
+        error?: string;
+      };
+      if (res.ok && data.ok && data.googleStatus) {
+        setGoogleStatus(data.googleStatus);
+        setKeyMessage(
+          "Service Account key saved securely! Now share your Google Sheet (Editor) and Calendar (Read-only) with the email above.",
+        );
+      } else {
+        setKeyMessage(data.error || "Could not read that .json key file.");
+      }
+    } finally {
+      setUploadingKey(false);
+    }
+  }
+
+  async function handleRemoveUploadedKey() {
+    setUploadingKey(true);
+    setKeyMessage(null);
+    try {
+      const res = await fetch("/api/settings/planner/google-key", {
+        method: "DELETE",
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        googleStatus?: GoogleStatusData;
+      };
+      if (res.ok && data.ok && data.googleStatus) {
+        setGoogleStatus(data.googleStatus);
+        setKeyMessage("Uploaded Service Account key removed.");
+      }
+    } finally {
+      setUploadingKey(false);
+    }
+  }
+
+  async function handleCopyEmail() {
+    if (!googleStatus?.clientEmail) return;
+    await navigator.clipboard?.writeText(googleStatus.clientEmail).catch(() => {});
+    setCopiedEmail(true);
+    setTimeout(() => setCopiedEmail(false), 2000);
+  }
+
   if (loading) {
     return (
       <section aria-label="Meal Planner & Google Sync" className="mt-8 max-w-lg">
@@ -171,15 +233,66 @@ export default function PlannerSettings() {
           </span>
         </div>
         {googleStatus?.clientEmail ? (
-          <p className="mt-1 break-all text-ink/80">
-            Service email: <code>{googleStatus.clientEmail}</code>
-          </p>
+          <div className="mt-1.5 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2 text-ink/80">
+              <span>
+                Service email: <code className="break-all">{googleStatus.clientEmail}</code>
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="rounded-full border border-buttercream bg-cream px-2.5 py-0.5 font-bold text-ink hover:bg-buttercream/40"
+              >
+                {copiedEmail ? "Copied!" : "Copy email"}
+              </button>
+            </div>
+            <p className="text-ink/70">
+              Share your Google Sheet (<strong>Editor</strong>) and Calendar (<strong>See all event details</strong>) with this email.
+            </p>
+          </div>
         ) : (
           <p className="mt-1 text-ink/70">
-            Add <code>GOOGLE_SERVICE_ACCOUNT_JSON</code> in Vercel env vars, then share your Sheet (Editor) and Calendars (Read-only).
+            Select your downloaded Google Service Account <code>.json</code> file below — no copy/paste or Vercel setup needed.
           </p>
         )}
-        <div className="mt-2 border-t border-buttercream/60 pt-2">
+
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <label className="inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-full bg-canyon px-3.5 py-1.5 font-bold text-cream hover:opacity-95">
+            <span>
+              {uploadingKey
+                ? "Saving key…"
+                : googleStatus?.configured
+                  ? "Replace .json Key File"
+                  : "Upload .json Key File"}
+            </span>
+            <input
+              type="file"
+              accept=".json,application/json"
+              disabled={uploadingKey}
+              onChange={handleKeyFileChange}
+              aria-label="Upload Google Service Account JSON key file"
+              className="sr-only"
+            />
+          </label>
+          {googleStatus?.source === "uploaded" && (
+            <button
+              type="button"
+              disabled={uploadingKey}
+              onClick={handleRemoveUploadedKey}
+              className="min-h-[38px] rounded-full border border-buttercream bg-cream px-3 py-1.5 font-bold text-ink/80 hover:bg-buttercream/40 disabled:opacity-50"
+            >
+              Remove uploaded key
+            </button>
+          )}
+        </div>
+
+        {keyMessage && (
+          <p className="mt-2 rounded-lg bg-buttercream/50 px-2.5 py-1.5 font-bold text-ink">
+            {keyMessage}
+          </p>
+        )}
+
+        <div className="mt-3 border-t border-buttercream/60 pt-2">
           <div className="flex items-center justify-between gap-2">
             <span className="font-bold text-ink">Meal Selector Mode</span>
             <span

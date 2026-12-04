@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { addWeeks, weekKey, weekStartOf } from "@/lib/plan/week";
 
@@ -169,5 +170,37 @@ test.describe("authenticated planner, settings & window flows", () => {
     await expect(page.getByTestId("grocery-window-label")).toContainText(/Shopping window:/i);
     await expect(page.getByTestId("main-list").getByText(`1 lb salmon_${suffix}`)).toBeVisible();
     await expect(page.getByTestId("main-list").getByText(`1 cup quinoa_${suffix}`)).toHaveCount(0);
+  });
+
+  test("settings allows 1-click upload and removal of Google Service Account .json key", async ({
+    page,
+  }) => {
+    const { privateKey } = generateKeyPairSync("rsa", {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: "pkcs8", format: "pem" },
+      publicKeyEncoding: { type: "spki", format: "pem" },
+    });
+    const testEmail = `e2e-upload-${Date.now()}@test.iam.gserviceaccount.com`;
+    const jsonPayload = JSON.stringify({
+      type: "service_account",
+      client_email: testEmail,
+      private_key: privateKey,
+    });
+
+    await page.goto("/settings");
+    const fileInput = page.getByLabel("Upload Google Service Account JSON key file");
+    await fileInput.setInputFiles({
+      name: "service-account.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(jsonPayload, "utf8"),
+    });
+
+    await expect(page.getByText(testEmail)).toBeVisible({ timeout: 15000 });
+    await page.reload();
+    await expect(page.getByText(testEmail)).toBeVisible({ timeout: 15000 });
+
+    // Clean up uploaded test key so Neon dev stays clean
+    await page.getByRole("button", { name: "Remove uploaded key" }).click();
+    await expect(page.getByText(/Uploaded Service Account key removed/i)).toBeVisible();
   });
 });

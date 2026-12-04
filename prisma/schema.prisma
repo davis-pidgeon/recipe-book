@@ -139,9 +139,10 @@ model PlannerConfig {
   windowStartMeal        String    @default("dinner")
   windowEndDay           Int       @default(5)
   windowEndMeal          String    @default("lunch")
-  sheetId                String    @default("1rbqEkCPwmqTRVknMjvR-2YSLS4CQhiWLB7fddP5F2j0")
-  calendarIds            String[]  @default(["davispidgeon81@gmail.com", "Courtney.eagle.01@gmail.com"])
-  lastAutoDraftWindowKey String?
+  sheetId                     String    @default("1rbqEkCPwmqTRVknMjvR-2YSLS4CQhiWLB7fddP5F2j0")
+  calendarIds                 String[]  @default(["davispidgeon81@gmail.com", "Courtney.eagle.01@gmail.com"])
+  encryptedServiceAccountJson String?
+  lastAutoDraftWindowKey      String?
   lastAutoDraftAt        DateTime?
   updatedAt              DateTime  @updatedAt
 }

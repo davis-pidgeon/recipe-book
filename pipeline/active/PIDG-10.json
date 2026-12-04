@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-10.md",
   "createdAt": "2026-12-04T03:40:00Z",
-  "updatedAt": "2026-12-04T14:10:00Z",
+  "updatedAt": "2026-12-04T19:46:30Z",
   "tasks": [
     {
       "id": "t1",
@@ -122,6 +122,25 @@
       "status": "done",
       "commit": "t7",
       "completedAt": "2026-12-04T14:10:00Z"
+    },
+    {
+      "id": "t8",
+      "title": "1-click encrypted Service Account .json file upload in /settings",
+      "files": [
+        "prisma/schema.prisma",
+        "prisma/migrations/",
+        "lib/google/auth.ts",
+        "lib/google/sheets.test.ts",
+        "lib/plan/autoPlanner.ts",
+        "app/api/settings/planner/route.ts",
+        "app/api/settings/planner/google-key/route.ts",
+        "components/settings/PlannerSettings.tsx",
+        "e2e/planner-sync.spec.ts"
+      ],
+      "acceptance": "Davis can upload the downloaded Google Service Account .json key directly in /settings without copy/paste, VS Code, Terminal, or Vercel env editing; key is validated (client_email, private_key, RS256 sign check) and AES-256-GCM encrypted in PlannerConfig; all Sheets/Calendar/AutoPlanner routes read env first and fall back to encrypted DB key; unit, build, and E2E tests pass and Stage Preview is redeployed",
+      "status": "done",
+      "commit": "t8",
+      "completedAt": "2026-12-04T19:46:30Z"
     },
     {
       "id": "t6",
