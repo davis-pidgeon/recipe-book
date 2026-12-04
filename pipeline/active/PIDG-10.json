@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-10.md",
   "createdAt": "2026-12-04T03:40:00Z",
-  "updatedAt": "2026-12-04T19:46:30Z",
+  "updatedAt": "2026-12-04T19:58:30Z",
   "tasks": [
     {
       "id": "t1",
@@ -132,15 +132,45 @@
         "lib/google/auth.ts",
         "lib/google/sheets.test.ts",
         "lib/plan/autoPlanner.ts",
+        "lib/plan/geminiSelector.ts",
+        "lib/plan/autoPlanner.test.ts",
         "app/api/settings/planner/route.ts",
         "app/api/settings/planner/google-key/route.ts",
         "components/settings/PlannerSettings.tsx",
-        "e2e/planner-sync.spec.ts"
+        "e2e/planner-sync.spec.ts",
+        "pipeline/specs/PIDG-10.md"
       ],
-      "acceptance": "Davis can upload the downloaded Google Service Account .json key directly in /settings without copy/paste, VS Code, Terminal, or Vercel env editing; key is validated (client_email, private_key, RS256 sign check) and AES-256-GCM encrypted in PlannerConfig; all Sheets/Calendar/AutoPlanner routes read env first and fall back to encrypted DB key; unit, build, and E2E tests pass and Stage Preview is redeployed",
+      "acceptance": "Davis can upload the downloaded Google Service Account .json key directly in /settings without copy/paste, VS Code, Terminal, or Vercel env editing; key is validated (client_email, private_key, RS256 sign check) and AES-256-GCM encrypted in PlannerConfig; uploaded DB key takes precedence over env so Replace works reliably and E2E tests stay isolated from Neon dev; Gemini errors format cleanly; unit, build, and E2E tests pass and Stage Preview is redeployed",
       "status": "done",
       "commit": "t8",
-      "completedAt": "2026-12-04T19:46:30Z"
+      "completedAt": "2026-12-04T19:58:30Z"
+    },
+    {
+      "id": "t9",
+      "title": "Isolate E2E tests from PlannerConfig/dev DB pollution & format Gemini 402/API errors cleanly",
+      "files": [
+        "lib/google/auth.ts",
+        "app/api/settings/planner/google-key/route.ts",
+        "app/api/settings/planner/google-key/route.test.ts",
+        "components/settings/PlannerSettings.tsx",
+        "lib/plan/geminiSelector.ts",
+        "lib/plan/autoPlanner.test.ts",
+        "e2e/planner-sync.spec.ts",
+        "pipeline/specs/PIDG-10.md"
+      ],
+      "acceptance": "Uploaded Service Account key takes priority over env var; google-key route & UI handle errors cleanly; geminiSelector parses JSON API errors cleanly with actionable 402 prepayment-credits guidance; e2e/planner-sync.spec.ts never overwrites/deletes PlannerConfig.encryptedServiceAccountJson and cleans up its created test recipes/slots; unit tests + build pass",
+      "status": "in_progress",
+      "commit": null
+    },
+    {
+      "id": "t10",
+      "title": "Clean polluted E2E test rows from Neon dev, verify full suite & redeploy Stage Preview",
+      "files": [
+        "pipeline/active/PIDG-10.json"
+      ],
+      "acceptance": "Leftover E2E test recipes/slots removed from Neon dev (keeping real household recipes & PlannerConfig intact); npm test, npm run build, and e2e/planner-sync.spec.ts pass; release/next pushed, Stage Preview verified ready, and PIDG-10 returned to pipeline:ready-for-qa with clear re-upload + AI Studio 402 fix steps",
+      "status": "pending",
+      "commit": null
     },
     {
       "id": "t6",

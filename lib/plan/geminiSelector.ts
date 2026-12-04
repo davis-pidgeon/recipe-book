@@ -459,10 +459,19 @@ export async function selectMealsWithGeminiOrFallback(params: {
 
       if (!res.ok) {
         const txt = await res.text().catch(() => "");
+        let detail = txt.replace(/\s+/g, " ").trim();
+        try {
+          const parsedErr = JSON.parse(txt) as { error?: { message?: string } };
+          if (parsedErr?.error?.message) {
+            detail = parsedErr.error.message.replace(/\s+/g, " ").trim();
+          }
+        } catch {
+          // Non-JSON error body
+        }
         return {
           ok: false,
           status: res.status,
-          reason: `Gemini API returned ${res.status}: ${txt.slice(0, 120)}`,
+          reason: `Gemini API returned ${res.status}: ${detail.slice(0, 220)}`,
         };
       }
 

@@ -29,14 +29,24 @@ export async function POST(request: Request) {
     );
   }
 
+  if (rawJson.length > 256_000) {
+    return NextResponse.json(
+      { ok: false, error: "That file is too large to be a Google Service Account .json key." },
+      { status: 400 },
+    );
+  }
+
   const { creds, error } = parseServiceAccountJson(rawJson);
   if (!creds) {
+    const looksLikeOAuth =
+      rawJson.includes('"installed"') || rawJson.includes('"web"');
     return NextResponse.json(
       {
         ok: false,
-        error:
-          error ||
-          "That file is missing client_email or private_key. Make sure you downloaded a Service Account JSON key (not an OAuth Client ID).",
+        error: looksLikeOAuth
+          ? "That looks like an OAuth Client ID file, not a Service Account key. In Google Cloud → IAM & Admin → Service Accounts → Keys → Add Key → Create new key (JSON)."
+          : error ||
+            "That file is missing client_email or private_key. Make sure you downloaded a Service Account JSON key (not an OAuth Client ID).",
       },
       { status: 400 },
     );

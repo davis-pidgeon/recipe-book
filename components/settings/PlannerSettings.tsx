@@ -167,6 +167,8 @@ export default function PlannerSettings() {
       } else {
         setKeyMessage(data.error || "Could not read that .json key file.");
       }
+    } catch {
+      setKeyMessage("Network error uploading key file. Please try again.");
     } finally {
       setUploadingKey(false);
     }
@@ -182,11 +184,16 @@ export default function PlannerSettings() {
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         googleStatus?: GoogleStatusData;
+        error?: string;
       };
       if (res.ok && data.ok && data.googleStatus) {
         setGoogleStatus(data.googleStatus);
         setKeyMessage("Uploaded Service Account key removed.");
+      } else {
+        setKeyMessage(data.error || "Could not remove uploaded key.");
       }
+    } catch {
+      setKeyMessage("Network error removing key. Please try again.");
     } finally {
       setUploadingKey(false);
     }
@@ -194,9 +201,17 @@ export default function PlannerSettings() {
 
   async function handleCopyEmail() {
     if (!googleStatus?.clientEmail) return;
-    await navigator.clipboard?.writeText(googleStatus.clientEmail).catch(() => {});
-    setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2000);
+    if (!navigator.clipboard?.writeText) {
+      setKeyMessage(`Service email: ${googleStatus.clientEmail}`);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(googleStatus.clientEmail);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      setKeyMessage(`Service email: ${googleStatus.clientEmail}`);
+    }
   }
 
   if (loading) {
@@ -267,7 +282,7 @@ export default function PlannerSettings() {
             </span>
             <input
               type="file"
-              accept=".json,application/json"
+              accept=".json,application/json,text/plain"
               disabled={uploadingKey}
               onChange={handleKeyFileChange}
               aria-label="Upload Google Service Account JSON key file"

@@ -198,10 +198,6 @@ async function resolveStoredServiceAccountRawJson(): Promise<string | null> {
 }
 
 export async function getEffectiveGoogleAuthStatus(): Promise<GoogleAuthStatus> {
-  const envStatus = getGoogleAuthStatus();
-  if (envStatus.configured) {
-    return envStatus;
-  }
   const storedRaw = await resolveStoredServiceAccountRawJson();
   if (storedRaw) {
     const parsed = parseServiceAccountJson(storedRaw);
@@ -213,7 +209,7 @@ export async function getEffectiveGoogleAuthStatus(): Promise<GoogleAuthStatus> 
       };
     }
   }
-  return envStatus;
+  return getGoogleAuthStatus();
 }
 
 export function getDefaultGoogleEnv(): {
@@ -267,12 +263,14 @@ export async function getGoogleAccessToken(
     nowMs?: number;
   } = {},
 ): Promise<string> {
-  let parsed = parseServiceAccountJson(options.rawJson);
-  if (!parsed.creds && options.rawJson === undefined) {
+  let parsed: { creds: ServiceAccountCredentials | null; error?: string };
+  if (options.rawJson !== undefined) {
+    parsed = parseServiceAccountJson(options.rawJson);
+  } else {
     const storedRaw = await resolveStoredServiceAccountRawJson();
-    if (storedRaw) {
-      parsed = parseServiceAccountJson(storedRaw);
-    }
+    const storedParsed = storedRaw ? parseServiceAccountJson(storedRaw) : null;
+    parsed =
+      storedParsed?.creds ? storedParsed : parseServiceAccountJson();
   }
   const { creds, error } = parsed;
   if (!creds) {

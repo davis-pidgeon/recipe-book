@@ -673,5 +673,30 @@ describe("Courtney 4-8 week trend learning & AI prompt context", () => {
 
     expect(guarded.plannerMode).toBe("deterministic-fallback");
     expect(guarded.fallbackReason).toContain("no valid slot selections");
+
+    const errorFormatFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          error: {
+            code: 402,
+            message: "Your prepayment credits are depleted. Please go to AI Studio.",
+          },
+        }),
+        { status: 402 },
+      );
+
+    const errOut = await selectMealsWithGeminiOrFallback({
+      openSlots: [slot],
+      recipes: trendRecipes,
+      pantryInStock: [],
+      recentRecipeIds: [],
+      targets: TARGETS,
+      apiKey: "test-gemini-key",
+      fetchImpl: errorFormatFetch,
+    });
+    expect(errOut.plannerMode).toBe("deterministic-fallback");
+    expect(errOut.fallbackReason).toBe(
+      "Gemini API returned 402: Your prepayment credits are depleted. Please go to AI Studio.",
+    );
   });
 });

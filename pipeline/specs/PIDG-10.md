@@ -98,7 +98,7 @@ When triggered automatically at the configured day/time or manually via **"Draft
 ## 4. Technical Design & Atomic Tasks
 
 > **Next.js 16 Requirement (`AGENTS.md`):** Before editing route handlers, server actions, `proxy.ts`, or `next.config.ts`, read the relevant guides in `node_modules/next/dist/docs/`.
-> **Note on Google Auth Setup:** Implementation uses Option A (`GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SHEET_ID`, `GOOGLE_CALENDAR_IDS`). Before Stage QA, post the Service Account's `client_email` in Linear so `@davispidgeon81` can share the Sheet (Editor) and both Calendars (Read-only).
+> **Note on Google Auth Setup:** Implementation supports both `GOOGLE_SERVICE_ACCOUNT_JSON` env var and 1-click encrypted `.json` key upload directly in `/settings` (`/api/settings/planner/google-key` -> AES-256-GCM in `PlannerConfig.encryptedServiceAccountJson`), plus `GOOGLE_SHEET_ID`, `GOOGLE_CALENDAR_IDS`. Once uploaded or configured, `/settings` displays the Service Account's `client_email` with a Copy button so `@davispidgeon81` can share the Sheet (Editor) and Calendars (Read-only).
 > **Note on Cron Cadence at ~$0/mo:** `vercel.json` currently runs `/api/cron/reminders` daily (`0 21 * * *`). To support any configurable day & hour in `/settings` at $0/mo (even on Vercel Hobby's 1-cron-run/day limit), `/api/cron/auto-plan` will be idempotent (`lastAutoDraftWindowKey`) and can be pinged hourly by a free scheduler (GitHub Actions / Pidgeon-AI station / Vercel Cron if upgraded), while `/api/cron/reminders` also checks if an auto-draft is due.
 
 ### Database Changes (`prisma/schema.prisma` — Neon `dev` for Stage, `production` gated on `pipeline:ship`)
