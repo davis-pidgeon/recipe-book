@@ -1,0 +1,112 @@
+{
+  "issueId": "PIDG-10",
+  "title": "Integrate with marathon and nutrients coach to plan meals",
+  "projectSlug": "recipe-book",
+  "branch": "release/next",
+  "baseBranch": "main",
+  "specPath": "pipeline/specs/PIDG-10.md",
+  "createdAt": "2026-12-04T03:40:00Z",
+  "updatedAt": "2026-12-04T03:43:00Z",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Prisma schema migration (Neon dev) & Google Auth/Sheets/Calendar clients",
+      "files": [
+        "prisma/schema.prisma",
+        "prisma/migrations/",
+        ".env.example",
+        "lib/google/auth.ts",
+        "lib/google/sheets.ts",
+        "lib/google/calendar.ts",
+        "lib/google/sheets.test.ts",
+        "lib/google/calendar.test.ts"
+      ],
+      "acceptance": "Prisma schema adds Recipe nutrition fields, PlannerConfig, PlanWeekSync, PlanSlot.sourceStatus, GroceryItem.autoTag, PushSubscription.autoPlanReminderEnabled and migrates cleanly on Neon dev; Google Service Account JWT auth, Sheets v4 typed helpers, and Calendar v3 meal-conflict detector pass unit tests",
+      "status": "done",
+      "commit": "t1",
+      "completedAt": "2026-12-04T03:43:00Z"
+    },
+    {
+      "id": "t2",
+      "title": "Configurable planning window + Recipe Sheet sync & nutrition badges",
+      "files": [
+        "lib/plan/window.ts",
+        "lib/plan/window.test.ts",
+        "lib/grocery/queries.ts",
+        "lib/grocery/queries.test.ts",
+        "lib/google/recipeSync.ts",
+        "lib/google/recipeSync.test.ts",
+        "app/api/sync/recipes/export/route.ts",
+        "app/api/sync/recipes/import/route.ts",
+        "lib/recipes/parseRecipeForm.ts",
+        "lib/recipes/actions.ts",
+        "components/recipes/RecipeCard.tsx",
+        "components/recipes/RecipeForm.tsx",
+        "app/(app)/recipes/[id]/page.tsx",
+        "app/(app)/recipes/[id]/edit/page.tsx"
+      ],
+      "acceptance": "Configurable planning window maps Fri Dinner -> next Fri Lunch (and custom windows) for both /plan and /grocery; Recipe Sync exports to Meal Prep & Recipe Index without clobbering macros and imports D..J back to Recipe rows; nutrition badges and optional edit fields render cleanly; unit tests pass",
+      "status": "in_progress",
+      "commit": null
+    },
+    {
+      "id": "t3",
+      "title": "Hybrid Nutrition-Coach auto-planner engine & Weekly Meal Plan Sheet sync",
+      "files": [
+        "lib/plan/nutritionCoachRules.ts",
+        "lib/plan/geminiSelector.ts",
+        "lib/plan/autoPlanner.ts",
+        "lib/plan/autoPlanner.test.ts",
+        "lib/google/planSync.ts",
+        "lib/google/planSync.test.ts",
+        "app/api/plan/draft/route.ts",
+        "app/api/plan/approve-sync/route.ts"
+      ],
+      "acceptance": "Deterministic guardrails read Daily Nutrition Log Row 2, 21-Week Training Plan (including Race Week Friday carb shift and 8+/10+ mi fueling), Calendar eating-out events, and Pantry inventory; Gemini Flash selector with automatic deterministic fallback picks balanced modular meals; pantry netting and protein-bridge restocks update GroceryItem idempotently; Approve & Sync writes Weekly Meal Plan A1:I and Pantry timestamps; unit tests pass",
+      "status": "pending",
+      "commit": null
+    },
+    {
+      "id": "t4",
+      "title": "Dynamic auto-draft cron, Web Push notification & /settings + /plan + /grocery UI",
+      "files": [
+        "lib/push.ts",
+        "lib/push.test.ts",
+        "lib/plan/cronSchedule.ts",
+        "lib/plan/cronSchedule.test.ts",
+        "app/api/push/subscribe/route.ts",
+        "app/api/cron/auto-plan/route.ts",
+        "app/api/cron/reminders/route.ts",
+        "app/api/settings/planner/route.ts",
+        "components/pwa/NotificationSettings.tsx",
+        "components/settings/PlannerSettings.tsx",
+        "app/(app)/settings/page.tsx",
+        "components/plan/PlanDraftBanner.tsx",
+        "app/(app)/plan/page.tsx",
+        "app/(app)/grocery/page.tsx"
+      ],
+      "acceptance": "NotificationSettings adds autoPlanReminderEnabled; /api/cron/auto-plan and /api/cron/reminders trigger configurable auto-drafts idempotently and fire 'Your week has been planned!' Web Push; /settings manages auto-draft schedule, planning window, and Google sync; /plan shows draft status, planner mode, coach summary, and Approve & Sync CTA; /grocery reflects configured window",
+      "status": "pending",
+      "commit": null
+    },
+    {
+      "id": "t5",
+      "title": "Full verification (npm test, npm run build, npm run e2e) & Stage Preview",
+      "files": [
+        "e2e/planner-sync.spec.ts",
+        "pipeline/CONTEXT.md"
+      ],
+      "acceptance": "Playwright E2E tests pass for /settings planner config, /plan draft/approve banner, and /grocery configured window; npm test, npm run build, and npm run e2e pass cleanly on Neon dev; release/next pushed, Vercel Preview verified, and PIDG-10 moved to pipeline:ready-for-qa with Service Account sharing instructions",
+      "status": "pending",
+      "commit": null
+    },
+    {
+      "id": "t6",
+      "title": "Prod Promotion & Merge to main (GATED on pipeline:ship approval from @davispidgeon81)",
+      "files": [],
+      "acceptance": "Only after pipeline:ship: Next Release train verified clean, Prisma migrate deploy on Neon production, Prod env vars verified, release/next merged to main, Vercel Prod verified, PIDG-10 moved to pipeline:released",
+      "status": "waiting_approval",
+      "commit": null
+    }
+  ]
+}

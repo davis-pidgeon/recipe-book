@@ -27,6 +27,15 @@ model Recipe {
   freezerFriendly  Boolean @default(false)
   dislike          Boolean @default(false)
 
+  prepTimeMinutes Int?
+  fuelTier        String?
+  servingUnit     String?
+  estCalories     Int?
+  estProteinG     Int?
+  estCarbsG       Int?
+  modularCarb     Boolean @default(false)
+  mealType        String?
+
   ingredients Ingredient[]
   tags        Tag[]        @relation("RecipeTags")
   planSlots   PlanSlot[]
@@ -66,18 +75,19 @@ model Tag {
 }
 
 model PlanSlot {
-  id        String   @id @default(cuid())
-  weekStart DateTime @db.Date
-  dayIndex  Int
-  slotKey   String
-  label     String
-  sortOrder Int      @default(0)
-  note      String?
-  scale     Int      @default(1)
-  recipe    Recipe?  @relation(fields: [recipeId], references: [id], onDelete: SetNull)
-  recipeId  String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(cuid())
+  weekStart    DateTime @db.Date
+  dayIndex     Int
+  slotKey      String
+  label        String
+  sortOrder    Int      @default(0)
+  note         String?
+  scale        Int      @default(1)
+  sourceStatus String?
+  recipe       Recipe?  @relation(fields: [recipeId], references: [id], onDelete: SetNull)
+  recipeId     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@unique([weekStart, dayIndex, slotKey])
   @@index([weekStart])
@@ -88,6 +98,7 @@ model GroceryItem {
   weekStart DateTime @db.Date
   name      String
   checked   Boolean  @default(false)
+  autoTag   String?
   createdAt DateTime @default(now())
 
   @@index([weekStart])
@@ -105,13 +116,43 @@ model GroceryLineFlag {
 }
 
 model PushSubscription {
-  id                     String   @id @default(cuid())
-  endpoint               String   @unique
-  p256dh                 String
-  auth                   String
-  dinnerReminderEnabled  Boolean  @default(true)
-  dinnerReminderHour     Int      @default(16)
-  groceryReminderEnabled Boolean  @default(true)
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
+  id                      String   @id @default(cuid())
+  endpoint                String   @unique
+  p256dh                  String
+  auth                    String
+  dinnerReminderEnabled   Boolean  @default(true)
+  dinnerReminderHour      Int      @default(16)
+  groceryReminderEnabled  Boolean  @default(true)
+  autoPlanReminderEnabled Boolean  @default(true)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+}
+
+model PlannerConfig {
+  id                     String    @id @default("default")
+  autoDraftEnabled       Boolean   @default(true)
+  autoDraftDayOfWeek     Int       @default(4)
+  autoDraftHour          Int       @default(19)
+  autoDraftMinute        Int       @default(0)
+  timezone               String    @default("America/New_York")
+  windowStartDay         Int       @default(5)
+  windowStartMeal        String    @default("dinner")
+  windowEndDay           Int       @default(5)
+  windowEndMeal          String    @default("lunch")
+  sheetId                String    @default("1rbqEkCPwmqTRVknMjvR-2YSLS4CQhiWLB7fddP5F2j0")
+  calendarIds            String[]  @default(["davispidgeon81@gmail.com", "Courtney.eagle.01@gmail.com"])
+  lastAutoDraftWindowKey String?
+  lastAutoDraftAt        DateTime?
+  updatedAt              DateTime  @updatedAt
+}
+
+model PlanWeekSync {
+  id          String    @id @default(cuid())
+  weekStart   DateTime  @unique @db.Date
+  status      String    @default("draft")
+  draftedAt   DateTime?
+  approvedAt  DateTime?
+  syncedAt    DateTime?
+  summaryJson Json?
+  lastError   String?
 }
