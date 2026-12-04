@@ -557,15 +557,10 @@ describe("Courtney 4-8 week trend learning & AI prompt context", () => {
     ).toBe("r-courtney-salad");
   });
 
-  it("ignores Gemini thought parts, sends thinkingBudget=0, retries transient 503 with lite model, and guards empty matches", async () => {
+  it("ignores Gemini thought parts, retries transient 503 with fallback Flash model, and guards empty matches", async () => {
     const calledUrls: string[] = [];
-    let sentThinkingBudget: number | undefined;
-    const retryFetch: typeof fetch = async (url, init) => {
+    const retryFetch: typeof fetch = async (url) => {
       calledUrls.push(String(url));
-      const body = JSON.parse(String(init?.body ?? "{}")) as {
-        generationConfig?: { thinkingConfig?: { thinkingBudget?: number } };
-      };
-      sentThinkingBudget = body.generationConfig?.thinkingConfig?.thinkingBudget;
 
       if (calledUrls.length === 1) {
         return new Response("overloaded", { status: 503 });
@@ -628,10 +623,9 @@ describe("Courtney 4-8 week trend learning & AI prompt context", () => {
       fetchImpl: retryFetch,
     });
 
-    expect(sentThinkingBudget).toBe(0);
     expect(calledUrls.length).toBe(2);
-    expect(calledUrls[0]).toContain("gemini-2.5-flash:");
-    expect(calledUrls[1]).toContain("gemini-2.5-flash-lite:");
+    expect(calledUrls[0]).toContain("gemini-3.5-flash-lite:");
+    expect(calledUrls[1]).toContain("gemini-3-flash-preview:");
     expect(retried.plannerMode).toBe("gemini-flash");
     expect(retried.selections[0].recipeId).toBe("r-courtney-salad");
 

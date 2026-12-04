@@ -79,8 +79,8 @@ export interface MealSelectionOutcome {
   fallbackReason?: string;
 }
 
-const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
-const FALLBACK_GEMINI_MODEL = "gemini-2.5-flash-lite";
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+const FALLBACK_GEMINI_MODEL = "gemini-3-flash-preview";
 
 const QUICK_STAPLE_OPTIONS = [
   "Quick Staple: Boosted Ramen w/ Eggs, Edamame & Spinach",
@@ -421,7 +421,7 @@ export async function selectMealsWithGeminiOrFallback(params: {
 
   const attemptGeminiCall = async (
     targetModel: string,
-    includeThinkingBudgetZero: boolean,
+    includeOptionalConfig: boolean,
   ): Promise<
     | { ok: true; text: string }
     | { ok: false; status: number | null; reason: string }
@@ -430,10 +430,12 @@ export async function selectMealsWithGeminiOrFallback(params: {
     const timer = setTimeout(() => controller.abort(), 25000);
     const generationConfig: Record<string, unknown> = {
       responseMimeType: "application/json",
-      temperature: 0.3,
     };
-    if (includeThinkingBudgetZero && targetModel.startsWith("gemini-2.5")) {
-      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    if (includeOptionalConfig) {
+      generationConfig.temperature = 0.3;
+      if (targetModel.startsWith("gemini-2.5")) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
     }
 
     try {
@@ -508,7 +510,7 @@ export async function selectMealsWithGeminiOrFallback(params: {
 
   try {
     let callResult = await attemptGeminiCall(model, true);
-    if (!callResult.ok && callResult.status === 400 && model.startsWith("gemini-2.5")) {
+    if (!callResult.ok && callResult.status === 400) {
       callResult = await attemptGeminiCall(model, false);
     }
     if (
@@ -521,6 +523,9 @@ export async function selectMealsWithGeminiOrFallback(params: {
         callResult.status >= 500)
     ) {
       callResult = await attemptGeminiCall(FALLBACK_GEMINI_MODEL, true);
+      if (!callResult.ok && callResult.status === 400) {
+        callResult = await attemptGeminiCall(FALLBACK_GEMINI_MODEL, false);
+      }
     }
 
     if (!callResult.ok) {
