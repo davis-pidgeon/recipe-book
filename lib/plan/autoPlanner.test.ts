@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { computeDayTrainingContext, isConvenienceRecipeForWeeknight } from "./nutritionCoachRules";
-import { selectMealsWithGeminiOrFallback, type PlannerCandidateRecipe, type PlannerOpenSlot } from "./geminiSelector";
+import {
+  deterministicSelectMeals,
+  selectMealsWithGeminiOrFallback,
+  type PlannerCandidateRecipe,
+  type PlannerOpenSlot,
+} from "./geminiSelector";
 import { computeProteinBridgeRestocks, matchPantryIngredient } from "./autoPlanner";
+import { computeHouseholdTrends } from "./trends";
 import type { DailyMacroTargets, SheetPantryRow, TrainingWeekInfo } from "@/lib/google/sheets";
 
 const TARGETS: DailyMacroTargets = {
@@ -313,5 +319,359 @@ describe("Pantry netting & protein-bridge restocks", () => {
     expect(restocks).toContain("Restock: Nonfat Greek yogurt (tub)");
     expect(restocks.some((r) => r.includes("Eggs"))).toBe(false); // 12 > threshold 6
     expect(restocks).toContain("Protein Bridge: Protein granola");
+  });
+});
+
+describe("Courtney 4-8 week trend learning & AI prompt context", () => {
+  const anchor = new Date("2026-12-11T00:00:00.000Z");
+
+  const trendRecipes: PlannerCandidateRecipe[] = [
+    {
+      id: "r-courtney-salad",
+      title: "Mediterranean Chickpea Salad",
+      mealType: "Lunch",
+      prepTimeMinutes: 10,
+      fuelTier: "Rest/Cut",
+      estCalories: 390,
+      estProteinG: 18,
+      estCarbsG: 42,
+      modularCarb: false,
+      easyScaleable: true,
+      veggieForward: true,
+      runningRecovery: false,
+      freezerFriendly: false,
+      davisFavorite: false,
+      courtneyFavorite: true,
+      tasteRating: 5,
+      tags: ["Work lunch"],
+      ingredients: ["chickpeas", "cucumber", "feta"],
+    },
+    {
+      id: "r-davis-carb-bowl",
+      title: "High-Carb Marathon Pasta & Turkey",
+      mealType: "Lunch",
+      prepTimeMinutes: 20,
+      fuelTier: "Long-Run Carb",
+      estCalories: 720,
+      estProteinG: 52,
+      estCarbsG: 90,
+      modularCarb: true,
+      easyScaleable: true,
+      veggieForward: false,
+      runningRecovery: true,
+      freezerFriendly: false,
+      davisFavorite: true,
+      courtneyFavorite: false,
+      tasteRating: 4,
+      tags: ["Work lunch"],
+      ingredients: ["pasta", "ground turkey"],
+    },
+  ];
+
+  it("learns Courtney 4-8 week lunch trends without forcing marathon carb-loading onto her lunch", () => {
+    const historySlots = [
+      {
+        weekStart: new Date("2026-12-04T00:00:00.000Z"), // 1 week ago
+        slotKey: "lunch-courtney",
+        recipeId: "r-courtney-salad",
+        sourceStatus: null, // manual keep/pick
+      },
+      {
+        weekStart: new Date("2026-11-20T00:00:00.000Z"), // 3 weeks ago
+        slotKey: "lunch-courtney",
+        recipeId: "r-courtney-salad",
+        sourceStatus: "Home Cooked",
+      },
+      {
+        weekStart: new Date("2026-10-30T00:00:00.000Z"), // 6 weeks ago
+        slotKey: "lunch-courtney",
+        recipeId: "r-courtney-salad",
+        sourceStatus: null,
+      },
+      {
+        weekStart: new Date("2026-12-04T00:00:00.000Z"), // 1 week ago
+        slotKey: "lunch-davis",
+        recipeId: "r-davis-carb-bowl",
+        sourceStatus: "Home Cooked",
+      },
+    ];
+
+    const trends = computeHouseholdTrends({
+      historySlots,
+      recipes: trendRecipes.map((r) => ({
+        id: r.id,
+        title: r.title,
+        courtneyFavorite: r.courtneyFavorite,
+        tasteRating: r.tasteRating ?? null,
+      })),
+      anchorWeekStart: anchor,
+      lookbackWeeks: 8,
+    });
+
+    expect(trends.courtneyTopLunches[0]?.recipeId).toBe("r-courtney-salad");
+    expect(trends.courtneyTopLunches[0]?.recentCount).toBe(3);
+    expect(trends.highlights[0]).toContain("Mediterranean Chickpea Salad (3x)");
+
+    const slots: PlannerOpenSlot[] = [
+      {
+        slotRef: "2026-12-14:lunch-courtney",
+        dateKey: "2026-12-14",
+        dayName: "Mon",
+        utcDay: 1,
+        meal: "lunch",
+        slotKey: "lunch-courtney",
+        label: "Lunch (Courtney)",
+        fuelTier: "Long-Run Carb",
+        trainingLoad: "Long Run Prep",
+        preferenceProfile: "courtney-trend",
+        preferBatchPrep: false,
+        preferQuickStaple: false,
+        isRaceRecovery: false,
+        protectCarbs: true,
+        allowedRecipeIds: ["r-courtney-salad", "r-davis-carb-bowl"],
+      },
+      {
+        slotRef: "2026-12-14:lunch-davis",
+        dateKey: "2026-12-14",
+        dayName: "Mon",
+        utcDay: 1,
+        meal: "lunch",
+        slotKey: "lunch-davis",
+        label: "Lunch (Davis)",
+        fuelTier: "Long-Run Carb",
+        trainingLoad: "Long Run Prep",
+        preferenceProfile: "davis-marathon",
+        preferBatchPrep: false,
+        preferQuickStaple: false,
+        isRaceRecovery: false,
+        protectCarbs: true,
+        allowedRecipeIds: ["r-courtney-salad", "r-davis-carb-bowl"],
+      },
+    ];
+
+    const out = deterministicSelectMeals({
+      openSlots: slots,
+      recipes: trendRecipes,
+      pantryInStock: [],
+      recentRecipeIds: ["r-courtney-salad"], // eaten last week — should NOT block Courtney's rotation!
+      targets: TARGETS,
+      trends,
+    });
+
+    expect(out.selections[0].recipeId).toBe("r-courtney-salad");
+    expect(out.selections[1].recipeId).toBe("r-davis-carb-bowl");
+  });
+
+  it("sends courtneyTrends & preferenceProfile to Gemini Flash and parses fenced JSON", async () => {
+    let sentPayload: Record<string, unknown> | null = null;
+    const mockFetch: typeof fetch = async (_url, init) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        contents?: Array<{ parts?: Array<{ text?: string }> }>;
+      };
+      sentPayload = JSON.parse(body.contents?.[0]?.parts?.[0]?.text ?? "{}") as Record<string, unknown>;
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text:
+                      "```json\n" +
+                      JSON.stringify({
+                        coachSummary: "AI Coach matched Courtney's lunch trend and Davis's fuel tier.",
+                        selections: [
+                          {
+                            slotRef: "2026-12-14:lunch-courtney",
+                            recipeId: "r-courtney-salad",
+                            quickStapleNote: null,
+                            sourceStatus: "Home Cooked",
+                            coachNote: "Courtney 8-wk lunch go-to",
+                          },
+                        ],
+                      }) +
+                      "\n```",
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    };
+
+    const trends = computeHouseholdTrends({
+      historySlots: [
+        {
+          weekStart: new Date("2026-12-04T00:00:00.000Z"),
+          slotKey: "lunch-courtney",
+          recipeId: "r-courtney-salad",
+          sourceStatus: null,
+        },
+      ],
+      recipes: trendRecipes.map((r) => ({
+        id: r.id,
+        title: r.title,
+        courtneyFavorite: r.courtneyFavorite,
+        tasteRating: r.tasteRating ?? null,
+      })),
+      anchorWeekStart: anchor,
+    });
+
+    const out = await selectMealsWithGeminiOrFallback({
+      openSlots: [
+        {
+          slotRef: "2026-12-14:lunch-courtney",
+          dateKey: "2026-12-14",
+          dayName: "Mon",
+          utcDay: 1,
+          meal: "lunch",
+          slotKey: "lunch-courtney",
+          label: "Lunch (Courtney)",
+          fuelTier: "Rest/Cut",
+          trainingLoad: "Rest",
+          preferenceProfile: "courtney-trend",
+          preferBatchPrep: false,
+          preferQuickStaple: false,
+          isRaceRecovery: false,
+          protectCarbs: false,
+          allowedRecipeIds: ["r-courtney-salad", "r-davis-carb-bowl"],
+        },
+      ],
+      recipes: trendRecipes,
+      pantryInStock: [],
+      recentRecipeIds: [],
+      targets: TARGETS,
+      trends,
+      apiKey: "test-gemini-key",
+      fetchImpl: mockFetch,
+    });
+
+    expect(out.plannerMode).toBe("gemini-flash");
+    expect(out.selections[0].recipeId).toBe("r-courtney-salad");
+    expect(sentPayload).not.toBeNull();
+    expect(
+      (sentPayload as { courtneyTrends?: { topLunches?: Array<{ id: string }> } })
+        .courtneyTrends?.topLunches?.[0]?.id,
+    ).toBe("r-courtney-salad");
+  });
+
+  it("ignores Gemini thought parts, sends thinkingBudget=0, retries transient 503 with lite model, and guards empty matches", async () => {
+    const calledUrls: string[] = [];
+    let sentThinkingBudget: number | undefined;
+    const retryFetch: typeof fetch = async (url, init) => {
+      calledUrls.push(String(url));
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        generationConfig?: { thinkingConfig?: { thinkingBudget?: number } };
+      };
+      sentThinkingBudget = body.generationConfig?.thinkingConfig?.thinkingBudget;
+
+      if (calledUrls.length === 1) {
+        return new Response("overloaded", { status: 503 });
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { thought: true, text: "thinking step..." },
+                  {
+                    text: JSON.stringify({
+                      coachSummary: "Retried on lite Flash cleanly.",
+                      selections: [
+                        {
+                          slotRef: "2026-12-14:lunch-courtney",
+                          recipeId: "r-courtney-salad",
+                          quickStapleNote: null,
+                          sourceStatus: "Home Cooked",
+                          coachNote: "Favorite salad rotation",
+                        },
+                      ],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    };
+
+    const slot: PlannerOpenSlot = {
+      slotRef: "2026-12-14:lunch-courtney",
+      dateKey: "2026-12-14",
+      dayName: "Mon",
+      utcDay: 1,
+      meal: "lunch",
+      slotKey: "lunch-courtney",
+      label: "Lunch (Courtney)",
+      fuelTier: "Rest/Cut",
+      trainingLoad: "Rest",
+      preferenceProfile: "courtney-trend",
+      preferBatchPrep: false,
+      preferQuickStaple: false,
+      isRaceRecovery: false,
+      protectCarbs: false,
+      allowedRecipeIds: ["r-courtney-salad", "r-davis-carb-bowl"],
+    };
+
+    const retried = await selectMealsWithGeminiOrFallback({
+      openSlots: [slot],
+      recipes: trendRecipes,
+      pantryInStock: [],
+      recentRecipeIds: [],
+      targets: TARGETS,
+      apiKey: "test-gemini-key",
+      fetchImpl: retryFetch,
+    });
+
+    expect(sentThinkingBudget).toBe(0);
+    expect(calledUrls.length).toBe(2);
+    expect(calledUrls[0]).toContain("gemini-2.5-flash:");
+    expect(calledUrls[1]).toContain("gemini-2.5-flash-lite:");
+    expect(retried.plannerMode).toBe("gemini-flash");
+    expect(retried.selections[0].recipeId).toBe("r-courtney-salad");
+
+    const invalidSlotFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      coachSummary: "Bogus",
+                      selections: [
+                        {
+                          slotRef: "unknown-slot",
+                          recipeId: "r-courtney-salad",
+                        },
+                      ],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+
+    const guarded = await selectMealsWithGeminiOrFallback({
+      openSlots: [slot],
+      recipes: trendRecipes,
+      pantryInStock: [],
+      recentRecipeIds: [],
+      targets: TARGETS,
+      apiKey: "test-gemini-key",
+      fetchImpl: invalidSlotFetch,
+    });
+
+    expect(guarded.plannerMode).toBe("deterministic-fallback");
+    expect(guarded.fallbackReason).toContain("no valid slot selections");
   });
 });

@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-10.md",
   "createdAt": "2026-12-04T03:40:00Z",
-  "updatedAt": "2026-12-04T04:10:00Z",
+  "updatedAt": "2026-12-04T14:10:00Z",
   "tasks": [
     {
       "id": "t1",
@@ -103,6 +103,25 @@
       "status": "done",
       "commit": "t5",
       "completedAt": "2026-12-04T04:10:00Z"
+    },
+    {
+      "id": "t7",
+      "title": "Courtney 4-8 week trend checker & AI-first Gemini planner reliability",
+      "files": [
+        "lib/plan/trends.ts",
+        "lib/plan/nutritionCoachRules.ts",
+        "lib/plan/geminiSelector.ts",
+        "lib/plan/autoPlanner.ts",
+        "lib/plan/autoPlanner.test.ts",
+        "components/plan/PlanDraftBanner.tsx",
+        "components/settings/PlannerSettings.tsx",
+        "pipeline/specs/PIDG-10.md",
+        "pipeline/CONTEXT.md"
+      ],
+      "acceptance": "Auto-planner analyzes 8 weeks of PlanSlot history to learn Courtney's lunch-courtney and dinner trends (incorporating manual keeps/swaps, courtneyFavorite, tasteRating without forcing marathon carb-loading onto Courtney lunches), passes rich preferenceProfile and trend context to Gemini Flash AI, surfaces clear AI setup/fallback status in /plan and /settings, and passes unit, build, and E2E tests",
+      "status": "done",
+      "commit": "t7",
+      "completedAt": "2026-12-04T14:10:00Z"
     },
     {
       "id": "t6",

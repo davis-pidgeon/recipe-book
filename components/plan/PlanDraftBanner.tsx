@@ -103,7 +103,13 @@ export default function PlanDraftBanner({
             {statusMeta.label}
           </span>
           {summary?.plannerMode && (
-            <span className="rounded-full bg-sky/20 px-3 py-1 text-xs font-bold text-ink">
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-bold ${
+                summary.plannerMode === "gemini-flash"
+                  ? "bg-sky/20 text-ink"
+                  : "bg-buttercream text-ink"
+              }`}
+            >
               {summary.plannerMode === "gemini-flash"
                 ? "AI Coach (Gemini Flash)"
                 : "Deterministic Fallback"}
@@ -187,10 +193,25 @@ export default function PlanDraftBanner({
             </p>
           )}
 
+          {Array.isArray(summary.courtneyTrendHighlights) &&
+            summary.courtneyTrendHighlights.length > 0 && (
+              <p className="text-xs text-ink/70">
+                <span className="font-bold">Household trends:</span>{" "}
+                {summary.courtneyTrendHighlights.join(" · ")}
+              </p>
+            )}
+
           {Array.isArray(summary.warnings) && summary.warnings.length > 0 && (
-            <p className="rounded-xl bg-buttercream/40 px-3 py-1.5 text-xs text-ink/75">
-              {summary.warnings[0]}
-            </p>
+            <div className="space-y-1">
+              {summary.warnings.slice(0, 3).map((w, idx) => (
+                <p
+                  key={idx}
+                  className="rounded-xl bg-buttercream/40 px-3 py-1.5 text-xs text-ink/75"
+                >
+                  {w}
+                </p>
+              ))}
+            </div>
           )}
         </div>
       )}

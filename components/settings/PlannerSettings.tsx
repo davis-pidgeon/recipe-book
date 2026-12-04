@@ -179,11 +179,24 @@ export default function PlannerSettings() {
             Add <code>GOOGLE_SERVICE_ACCOUNT_JSON</code> in Vercel env vars, then share your Sheet (Editor) and Calendars (Read-only).
           </p>
         )}
-        <div className="mt-2 flex items-center justify-between gap-2 border-t border-buttercream/60 pt-2">
-          <span className="font-bold text-ink">Meal Selector Mode</span>
-          <span className="rounded-full bg-sky/20 px-2.5 py-0.5 font-bold text-ink">
-            {geminiConfigured ? "AI Coach (Gemini Flash)" : "Deterministic Fallback"}
-          </span>
+        <div className="mt-2 border-t border-buttercream/60 pt-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold text-ink">Meal Selector Mode</span>
+            <span
+              className={`rounded-full px-2.5 py-0.5 font-bold ${
+                geminiConfigured
+                  ? "bg-sky/20 text-ink"
+                  : "bg-buttercream text-ink/80"
+              }`}
+            >
+              {geminiConfigured ? "AI Coach (Gemini Flash)" : "Needs GEMINI_API_KEY"}
+            </span>
+          </div>
+          {!geminiConfigured && (
+            <p className="mt-1 text-ink/70">
+              Add <code>GEMINI_API_KEY</code> in Vercel env vars (Preview &amp; Production) so Gemini AI builds every weekly meal plan.
+            </p>
+          )}
         </div>
       </div>
 
@@ -397,7 +410,12 @@ export default function PlannerSettings() {
             runAction("draft", "/api/plan/draft", (d) => {
               const wk = typeof d.weekStartKey === "string" ? d.weekStartKey : "";
               if (wk) setDraftWeekLink(`/plan?week=${wk}`);
-              return `Drafted ${d.draftedSlotCount} meal slots (${d.calendarSlotCount} calendar eating-out slots) for week ${wk}!`;
+              const summary = d.summary as { plannerMode?: string } | undefined;
+              const modeLabel =
+                summary?.plannerMode === "gemini-flash"
+                  ? "AI Coach (Gemini Flash)"
+                  : "Deterministic Fallback (add GEMINI_API_KEY in Vercel for AI)";
+              return `Drafted ${d.draftedSlotCount} meal slots (${d.calendarSlotCount} calendar eating-out slots) for week ${wk} using ${modeLabel}!`;
             })
           }
           className="min-h-[44px] w-full rounded-full bg-olive px-4 py-2 font-bold text-white disabled:opacity-50"

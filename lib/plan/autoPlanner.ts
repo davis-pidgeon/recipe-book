@@ -43,10 +43,12 @@ import {
   type DayTrainingContext,
 } from "./nutritionCoachRules";
 import {
+  resolveSlotPreferenceProfile,
   selectMealsWithGeminiOrFallback,
   type PlannerCandidateRecipe,
   type PlannerOpenSlot,
 } from "./geminiSelector";
+import { computeHouseholdTrends } from "./trends";
 
 export interface PlanSummaryJson {
   windowLabel: string;
@@ -67,6 +69,7 @@ export interface PlanSummaryJson {
   }>;
   pantryNettedCount: number;
   restockItemsAdded: string[];
+  courtneyTrendHighlights?: string[];
   dailyTargets: DailyMacroTargets;
   fuelTierByDate: Record<
     string,
@@ -335,13 +338,22 @@ export async function runAutoPlanner(options: {
     }));
 
   const prevWeekStart = addWeeks(anchorWeekStart, -1);
-  const [existingSlots, prevWeekSlots, allRecipes] = await Promise.all([
+  const trendStart = addWeeks(anchorWeekStart, -8);
+  const [existingSlots, historySlots, allRecipes] = await Promise.all([
     prisma.planSlot.findMany({
       where: { weekStart: { in: weekStarts } },
     }),
     prisma.planSlot.findMany({
-      where: { weekStart: prevWeekStart, recipeId: { not: null } },
-      select: { recipeId: true },
+      where: {
+        weekStart: { gte: trendStart, lt: anchorWeekStart },
+        recipeId: { not: null },
+      },
+      select: {
+        weekStart: true,
+        slotKey: true,
+        recipeId: true,
+        sourceStatus: true,
+      },
     }),
     prisma.recipe.findMany({
       where: { dislike: false },
@@ -358,9 +370,23 @@ export async function runAutoPlanner(options: {
   );
 
   const replaceAutoDrafts = options.replaceAutoDrafts ?? true;
-  const recentRecipeIds = prevWeekSlots
+  const prevWeekKey = weekKey(prevWeekStart);
+  const recentRecipeIds = historySlots
+    .filter((s) => weekKey(s.weekStart) === prevWeekKey)
     .map((s) => s.recipeId)
     .filter((id): id is string => Boolean(id));
+
+  const trends = computeHouseholdTrends({
+    historySlots,
+    recipes: allRecipes.map((r) => ({
+      id: r.id,
+      title: r.title,
+      courtneyFavorite: r.courtneyFavorite,
+      tasteRating: r.tasteRating,
+    })),
+    anchorWeekStart,
+    lookbackWeeks: 8,
+  });
 
   const candidateRecipes: PlannerCandidateRecipe[] = allRecipes.map((r) => ({
     id: r.id,
@@ -378,6 +404,7 @@ export async function runAutoPlanner(options: {
     freezerFriendly: r.freezerFriendly,
     davisFavorite: r.davisFavorite,
     courtneyFavorite: r.courtneyFavorite,
+    tasteRating: r.tasteRating,
     tags: r.tags.map((t) => t.name),
     ingredients: r.ingredients.map((i) => i.name),
   }));
@@ -526,6 +553,7 @@ export async function runAutoPlanner(options: {
           label,
           fuelTier: ctx.fuelTier,
           trainingLoad: ctx.trainingLoad,
+          preferenceProfile: resolveSlotPreferenceProfile({ slotKey }),
           preferBatchPrep,
           preferQuickStaple,
           isRaceRecovery,
@@ -544,6 +572,7 @@ export async function runAutoPlanner(options: {
       .map((r) => r.itemName),
     recentRecipeIds,
     targets: inputs.dailyTargets,
+    trends,
     apiKey: options.geminiApiKey,
     fetchImpl: options.fetchImpl,
   });
@@ -678,6 +707,21 @@ export async function runAutoPlanner(options: {
   await syncAutoTag("long-run-fuel", desiredFuelItems);
   await syncAutoTag("protein-bridge", desiredRestocks);
 
+  const warnings = [...inputs.warnings];
+  if (
+    openSlots.length > 0 &&
+    selectionOutcome.plannerMode === "deterministic-fallback"
+  ) {
+    const reason = selectionOutcome.fallbackReason;
+    if (reason?.includes("GEMINI_API_KEY")) {
+      warnings.push(
+        "AI planner inactive: GEMINI_API_KEY is not set yet. Add GEMINI_API_KEY in Vercel env vars so Gemini AI builds your plans.",
+      );
+    } else if (reason) {
+      warnings.push(`AI planner used rule fallback (${reason}).`);
+    }
+  }
+
   const summary: PlanSummaryJson = {
     windowLabel: resolved.label,
     startDateKey: resolved.startDateKey,
@@ -693,10 +737,11 @@ export async function runAutoPlanner(options: {
     calendarConflicts: matchedCalendarConflicts,
     pantryNettedCount,
     restockItemsAdded: desiredRestocks,
+    courtneyTrendHighlights: trends.highlights,
     dailyTargets: inputs.dailyTargets,
     fuelTierByDate,
     slotNotes,
-    warnings: inputs.warnings,
+    warnings,
   };
 
   await prisma.planWeekSync.upsert({

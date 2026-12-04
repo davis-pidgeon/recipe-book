@@ -1,6 +1,12 @@
 import type { DailyMacroTargets, FuelTier } from "@/lib/google/sheets";
 import type { MealPeriod } from "./window";
 import { getNutritionCoachPromptRules } from "./nutritionCoachRules";
+import type { HouseholdTrendProfile } from "./trends";
+
+export type SlotPreferenceProfile =
+  | "courtney-trend"
+  | "davis-marathon"
+  | "household-modular";
 
 export interface PlannerCandidateRecipe {
   id: string;
@@ -18,6 +24,7 @@ export interface PlannerCandidateRecipe {
   freezerFriendly: boolean;
   davisFavorite: boolean;
   courtneyFavorite: boolean;
+  tasteRating?: number | null;
   tags: string[];
   ingredients: string[];
 }
@@ -32,11 +39,29 @@ export interface PlannerOpenSlot {
   label: string;
   fuelTier: FuelTier;
   trainingLoad: string;
+  preferenceProfile?: SlotPreferenceProfile;
   preferBatchPrep: boolean;
   preferQuickStaple: boolean;
   isRaceRecovery: boolean;
   protectCarbs: boolean;
   allowedRecipeIds: string[];
+}
+
+export function resolveSlotPreferenceProfile(
+  slot: Pick<PlannerOpenSlot, "slotKey" | "preferenceProfile">,
+): SlotPreferenceProfile {
+  if (slot.preferenceProfile) return slot.preferenceProfile;
+  if (slot.slotKey === "lunch-courtney") return "courtney-trend";
+  if (slot.slotKey === "lunch-davis" || slot.slotKey === "breakfast") {
+    return "davis-marathon";
+  }
+  return "household-modular";
+}
+
+function stripJsonCodeFences(raw: string): string {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return match ? match[1].trim() : trimmed;
 }
 
 export interface PlannerSelection {
@@ -55,6 +80,7 @@ export interface MealSelectionOutcome {
 }
 
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+const FALLBACK_GEMINI_MODEL = "gemini-2.5-flash-lite";
 
 const QUICK_STAPLE_OPTIONS = [
   "Quick Staple: Boosted Ramen w/ Eggs, Edamame & Spinach",
@@ -75,6 +101,7 @@ function recipeFitsMeal(recipe: PlannerCandidateRecipe, meal: MealPeriod, prefer
   }
   if (meal === "lunch") {
     if (mt === "lunch" || tagJoin.includes("lunch") || mt === "batch prep") return 22;
+    if (mt === "breakfast") return -8;
     if (recipe.freezerFriendly || recipe.easyScaleable) return 10;
     return 0;
   }
@@ -92,32 +119,60 @@ export function scoreRecipeForSlot(
     recentRecipeIds: Set<string>;
     chosenCounts: Map<string, number>;
     chosenIngredients: Set<string>;
+    trends?: HouseholdTrendProfile;
   },
 ): number {
   let score = 0;
+  const profile = resolveSlotPreferenceProfile(slot);
 
   score += recipeFitsMeal(recipe, slot.meal, slot.preferBatchPrep);
 
-  // Protein density priority (Nutrition Coach 180-195g/day)
-  if (recipe.estProteinG !== null) {
-    score += Math.min(30, Math.round(recipe.estProteinG * 0.6));
+  if (profile === "courtney-trend") {
+    // Courtney's weekday lunches follow her 4-8 week kept/swapped trends + favorites
+    // without forcing Davis's marathon carb-loading onto her lunches.
+    const trendScore = context.trends?.courtneyLunchScores[recipe.id] ?? 0;
+    score += Math.min(35, Math.max(-10, trendScore));
+    if (recipe.courtneyFavorite) score += 12;
+    if (recipe.tasteRating != null && recipe.tasteRating >= 4) {
+      score += recipe.tasteRating === 5 ? 6 : 3;
+    }
+    if (recipe.easyScaleable) score += 6;
+    if (recipe.estProteinG !== null) {
+      score += Math.min(12, Math.round(recipe.estProteinG * 0.25));
+    }
+  } else if (profile === "davis-marathon") {
+    // Davis's lunches & breakfast lean primarily on Marathon 21-Week Plan & protein targets
+    if (recipe.estProteinG !== null) {
+      score += Math.min(32, Math.round(recipe.estProteinG * 0.65));
+    }
+    if (recipe.fuelTier === slot.fuelTier) score += 24;
+    if (slot.fuelTier === "Long-Run Carb") {
+      if (recipe.runningRecovery) score += 12;
+      if ((recipe.estCarbsG ?? 0) >= 45) score += 10;
+    }
+    if (slot.fuelTier === "Rest/Cut" && recipe.veggieForward) score += 10;
+    if (recipe.davisFavorite) score += 8;
+    if (recipe.modularCarb) score += 10;
+  } else {
+    // Shared dinners & weekend lunches balance Marathon fuel tiers, modularity & both tastes
+    if (recipe.estProteinG !== null) {
+      score += Math.min(30, Math.round(recipe.estProteinG * 0.6));
+    }
+    if (recipe.fuelTier === slot.fuelTier) score += 20;
+    if (slot.fuelTier === "Long-Run Carb") {
+      if (recipe.runningRecovery) score += 12;
+      if ((recipe.estCarbsG ?? 0) >= 45) score += 10;
+    }
+    if (slot.fuelTier === "Rest/Cut" && recipe.veggieForward) score += 10;
+    if (recipe.modularCarb) score += 12;
+    if (recipe.easyScaleable) score += 8;
+    if (recipe.davisFavorite) score += 6;
+    if (recipe.courtneyFavorite) score += 6;
+    const dinnerTrend = context.trends?.courtneyDinnerScores[recipe.id] ?? 0;
+    if (dinnerTrend !== 0) {
+      score += Math.min(18, Math.max(-8, Math.round(dinnerTrend * 0.6)));
+    }
   }
-
-  // Fuel tier alignment
-  if (recipe.fuelTier === slot.fuelTier) score += 20;
-  if (slot.fuelTier === "Long-Run Carb") {
-    if (recipe.runningRecovery) score += 12;
-    if ((recipe.estCarbsG ?? 0) >= 45) score += 10;
-  }
-  if (slot.fuelTier === "Rest/Cut" && recipe.veggieForward) score += 10;
-
-  // Modular household sizing (6'6" cut + 5'4" maintenance)
-  if (recipe.modularCarb) score += 12;
-  if (recipe.easyScaleable) score += 8;
-
-  // Household favorites
-  if (recipe.davisFavorite) score += 5;
-  if (recipe.courtneyFavorite) score += 5;
 
   // Quick weeknight prep
   if (slot.utcDay >= 1 && slot.utcDay <= 5 && slot.meal === "dinner") {
@@ -135,13 +190,16 @@ export function scoreRecipeForSlot(
     }
   }
 
-  // Anti-repeat penalty
-  if (context.recentRecipeIds.has(recipe.id)) score -= 18;
+  // Anti-repeat penalty (skip cross-week repeat penalty for Courtney's learned lunch rotations)
+  if (profile !== "courtney-trend" && context.recentRecipeIds.has(recipe.id)) {
+    score -= 18;
+  }
   const used = context.chosenCounts.get(recipe.id) ?? 0;
   if (used > 0) {
-    // Allow batch prep lunch reuse across workdays, penalize dinner repeats strongly
     if (slot.meal === "lunch" && (recipe.freezerFriendly || recipe.mealType === "Batch Prep")) {
       score -= used * 2;
+    } else if (profile === "courtney-trend") {
+      score -= used * 12;
     } else {
       score -= used * 40;
     }
@@ -156,6 +214,7 @@ export function deterministicSelectMeals(params: {
   pantryInStock: string[];
   recentRecipeIds: string[];
   targets: DailyMacroTargets;
+  trends?: HouseholdTrendProfile;
   fallbackReason?: string;
 }): MealSelectionOutcome {
   const byId = new Map(params.recipes.map((r) => [r.id, r]));
@@ -218,6 +277,7 @@ export function deterministicSelectMeals(params: {
         recentRecipeIds: recentSet,
         chosenCounts,
         chosenIngredients,
+        trends: params.trends,
       });
       if (sc > bestScore) {
         bestScore = sc;
@@ -233,14 +293,20 @@ export function deterministicSelectMeals(params: {
       best.mealType === "Batch Prep" ||
       (slot.meal === "lunch" && best.freezerFriendly);
 
+    const profile = resolveSlotPreferenceProfile(slot);
+    const noteSuffix =
+      profile === "courtney-trend"
+        ? `Courtney lunch rotation${best.courtneyFavorite ? " • favorite" : ""}`
+        : `${slot.fuelTier}${best.modularCarb ? " • modular carbs" : ""}${
+            best.estProteinG ? ` • ~${best.estProteinG}g protein` : ""
+          }`;
+
     selections.push({
       slotRef: slot.slotRef,
       recipeId: best.id,
       quickStapleNote: null,
       sourceStatus: isBatch ? "Batch Prep" : "Home Cooked",
-      coachNote: `${slot.fuelTier}${best.modularCarb ? " • modular carbs" : ""}${
-        best.estProteinG ? ` • ~${best.estProteinG}g protein` : ""
-      }`,
+      coachNote: noteSuffix,
     });
   }
 
@@ -258,6 +324,7 @@ export async function selectMealsWithGeminiOrFallback(params: {
   pantryInStock: string[];
   recentRecipeIds: string[];
   targets: DailyMacroTargets;
+  trends?: HouseholdTrendProfile;
   apiKey?: string;
   model?: string;
   fetchImpl?: typeof fetch;
@@ -286,6 +353,25 @@ export async function selectMealsWithGeminiOrFallback(params: {
     instructions: getNutritionCoachPromptRules(params.targets),
     pantryInStock: params.pantryInStock.slice(0, 30),
     recentRecipeIds: params.recentRecipeIds,
+    courtneyTrends: params.trends
+      ? {
+          lookbackWeeks: params.trends.lookbackWeeks,
+          topLunches: params.trends.courtneyTopLunches.map((t) => ({
+            id: t.recipeId,
+            title: t.title,
+            recentCount: t.recentCount,
+            courtneyFavorite: t.courtneyFavorite,
+            tasteRating: t.tasteRating,
+          })),
+          topDinners: params.trends.courtneyTopDinners.map((t) => ({
+            id: t.recipeId,
+            title: t.title,
+            recentCount: t.recentCount,
+            courtneyFavorite: t.courtneyFavorite,
+            tasteRating: t.tasteRating,
+          })),
+        }
+      : undefined,
     eligibleRecipes: params.recipes.map((r) => ({
       id: r.id,
       title: r.title,
@@ -296,13 +382,21 @@ export async function selectMealsWithGeminiOrFallback(params: {
       proteinG: r.estProteinG,
       carbsG: r.estCarbsG,
       modularCarb: r.modularCarb,
+      easyScaleable: r.easyScaleable,
+      veggieForward: r.veggieForward,
+      runningRecovery: r.runningRecovery,
       freezerFriendly: r.freezerFriendly,
+      davisFavorite: r.davisFavorite,
+      courtneyFavorite: r.courtneyFavorite,
+      tasteRating: r.tasteRating ?? null,
       ingredients: r.ingredients.slice(0, 6),
     })),
     openSlots: params.openSlots.map((s) => ({
       slotRef: s.slotRef,
       dayName: s.dayName,
       meal: s.meal,
+      slotKey: s.slotKey,
+      preferenceProfile: resolveSlotPreferenceProfile(s),
       fuelTier: s.fuelTier,
       trainingLoad: s.trainingLoad,
       preferBatchPrep: s.preferBatchPrep,
@@ -325,55 +419,109 @@ export async function selectMealsWithGeminiOrFallback(params: {
     },
   };
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
+  const attemptGeminiCall = async (
+    targetModel: string,
+    includeThinkingBudgetZero: boolean,
+  ): Promise<
+    | { ok: true; text: string }
+    | { ok: false; status: number | null; reason: string }
+  > => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    const generationConfig: Record<string, unknown> = {
+      responseMimeType: "application/json",
+      temperature: 0.3,
+    };
+    if (includeThinkingBudgetZero && targetModel.startsWith("gemini-2.5")) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
+
+    try {
+      const res = await fetchImpl(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          targetModel,
+        )}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [{ text: JSON.stringify(compactPayload) }],
+              },
+            ],
+            generationConfig,
+          }),
+        },
+      );
+
+      if (!res.ok) {
+        const txt = await res.text().catch(() => "");
+        return {
+          ok: false,
+          status: res.status,
+          reason: `Gemini API returned ${res.status}: ${txt.slice(0, 120)}`,
+        };
+      }
+
+      const raw = (await res.json()) as {
+        candidates?: Array<{
+          content?: {
+            parts?: Array<{ text?: string; thought?: boolean }>;
+          };
+        }>;
+      };
+      const parts = raw.candidates?.[0]?.content?.parts ?? [];
+      const text =
+        parts.find((p) => !p.thought && typeof p.text === "string")?.text ??
+        parts.find((p) => typeof p.text === "string")?.text;
+      if (!text) {
+        return {
+          ok: false,
+          status: 200,
+          reason: "Gemini API returned empty content",
+        };
+      }
+
+      return { ok: true, text };
+    } catch (err: unknown) {
+      return {
+        ok: false,
+        status: null,
+        reason: err instanceof Error ? err.message : "Gemini request failed",
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
 
   try {
-    const res = await fetchImpl(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        model,
-      )}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: JSON.stringify(compactPayload) }],
-            },
-          ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.3,
-          },
-        }),
-      },
-    );
+    let callResult = await attemptGeminiCall(model, true);
+    if (!callResult.ok && callResult.status === 400 && model.startsWith("gemini-2.5")) {
+      callResult = await attemptGeminiCall(model, false);
+    }
+    if (
+      !callResult.ok &&
+      !params.model?.trim() &&
+      model !== FALLBACK_GEMINI_MODEL &&
+      (callResult.status === null ||
+        callResult.status === 404 ||
+        callResult.status === 429 ||
+        callResult.status >= 500)
+    ) {
+      callResult = await attemptGeminiCall(FALLBACK_GEMINI_MODEL, true);
+    }
 
-    if (!res.ok) {
-      const txt = await res.text().catch(() => "");
+    if (!callResult.ok) {
       return deterministicSelectMeals({
         ...params,
-        fallbackReason: `Gemini API returned ${res.status}: ${txt.slice(0, 120)}`,
+        fallbackReason: callResult.reason,
       });
     }
 
-    const raw = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-    const text = raw.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) {
-      return deterministicSelectMeals({
-        ...params,
-        fallbackReason: "Gemini API returned empty content",
-      });
-    }
-
-    const parsed = JSON.parse(text) as {
+    const parsed = JSON.parse(stripJsonCodeFences(callResult.text)) as {
       coachSummary?: string;
       selections?: Array<{
         slotRef?: string;
@@ -394,6 +542,7 @@ export async function selectMealsWithGeminiOrFallback(params: {
     const bySlotRef = new Map(parsed.selections.map((s) => [s.slotRef, s]));
     const fallback = deterministicSelectMeals(params);
     const fallbackByRef = new Map(fallback.selections.map((s) => [s.slotRef, s]));
+    let aiMatchedCount = 0;
 
     const validatedSelections: PlannerSelection[] = params.openSlots.map((slot) => {
       const aiPick = bySlotRef.get(slot.slotRef);
@@ -407,6 +556,7 @@ export async function selectMealsWithGeminiOrFallback(params: {
           : null;
 
       if (validRecipeId) {
+        aiMatchedCount += 1;
         const status =
           aiPick.sourceStatus === "Batch Prep" ? "Batch Prep" : "Home Cooked";
         return {
@@ -419,6 +569,7 @@ export async function selectMealsWithGeminiOrFallback(params: {
       }
 
       if (aiPick.quickStapleNote && aiPick.quickStapleNote.trim()) {
+        aiMatchedCount += 1;
         return {
           slotRef: slot.slotRef,
           recipeId: null,
@@ -430,6 +581,13 @@ export async function selectMealsWithGeminiOrFallback(params: {
 
       return fb;
     });
+
+    if (aiMatchedCount === 0) {
+      return deterministicSelectMeals({
+        ...params,
+        fallbackReason: "Gemini returned no valid slot selections",
+      });
+    }
 
     return {
       plannerMode: "gemini-flash",
@@ -443,7 +601,5 @@ export async function selectMealsWithGeminiOrFallback(params: {
       fallbackReason:
         err instanceof Error ? err.message : "Gemini request failed",
     });
-  } finally {
-    clearTimeout(timer);
   }
 }

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { maybeRunScheduledAutoPlan } from "@/lib/plan/cronSchedule";
 
+export const maxDuration = 60;
+
 function isAuthorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET?.trim();
   if (!secret) return false;
