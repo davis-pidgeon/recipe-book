@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-10.md",
   "createdAt": "2026-12-04T03:40:00Z",
-  "updatedAt": "2026-12-04T03:52:30Z",
+  "updatedAt": "2026-12-04T04:10:00Z",
   "tasks": [
     {
       "id": "t1",
@@ -100,8 +100,9 @@
         "pipeline/CONTEXT.md"
       ],
       "acceptance": "Playwright E2E tests pass for /settings planner config, /plan draft/approve banner, and /grocery configured window; npm test, npm run build, and npm run e2e pass cleanly on Neon dev; release/next pushed, Vercel Preview verified, and PIDG-10 moved to pipeline:ready-for-qa with Service Account sharing instructions",
-      "status": "in_progress",
-      "commit": null
+      "status": "done",
+      "commit": "t5",
+      "completedAt": "2026-12-04T04:10:00Z"
     },
     {
       "id": "t6",
