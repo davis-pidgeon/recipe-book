@@ -227,6 +227,18 @@
       "completedAt": "2026-12-04T20:35:30Z"
     },
     {
+      "id": "t15",
+      "title": "Minimize Gemini 3.x thinkingLevel to eliminate 25s abort timeouts and verify 5/5 consecutive Stage runs",
+      "files": [
+        "lib/plan/geminiSelector.ts",
+        "pipeline/active/PIDG-10.json"
+      ],
+      "acceptance": "geminiSelector sets thinkingConfig.thinkingLevel=MINIMAL + maxOutputTokens=2048 on Gemini 3.x (with 400 fallback); npm test + npm run build pass; 5/5 consecutive live POST /api/plan/draft calls on Stage return plannerMode=gemini-flash with zero aborts",
+      "status": "done",
+      "commit": "t15",
+      "completedAt": "2026-12-04T20:39:30Z"
+    },
+    {
       "id": "t6",
       "title": "Prod Promotion & Merge to main (GATED on pipeline:ship approval from @davispidgeon81)",
       "files": [],

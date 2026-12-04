@@ -606,7 +606,7 @@ export async function selectMealsWithGeminiOrFallback(params: {
 
   const attemptGeminiCall = async (
     targetModel: string,
-    includeOptionalConfig: boolean,
+    configMode: "full" | "noThinking" | "minimal",
   ): Promise<
     | { ok: true; text: string }
     | { ok: false; status: number | null; reason: string }
@@ -626,11 +626,16 @@ export async function selectMealsWithGeminiOrFallback(params: {
       generationConfig,
     };
 
-    if (includeOptionalConfig) {
+    if (configMode !== "minimal") {
       generationConfig.temperature = 0.3;
+      generationConfig.maxOutputTokens = 2048;
       generationConfig.responseSchema = GEMINI_PLAN_RESPONSE_SCHEMA;
-      if (targetModel.startsWith("gemini-2.5")) {
-        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      if (configMode === "full") {
+        if (targetModel.startsWith("gemini-2.5")) {
+          generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        } else if (targetModel.startsWith("gemini-3")) {
+          generationConfig.thinkingConfig = { thinkingLevel: "MINIMAL" };
+        }
       }
       requestBody.systemInstruction = {
         parts: [
@@ -712,9 +717,12 @@ export async function selectMealsWithGeminiOrFallback(params: {
     | { ok: true; outcome: MealSelectionOutcome }
     | { ok: false; status: number | null; reason: string }
   > => {
-    let callResult = await attemptGeminiCall(targetModel, true);
+    let callResult = await attemptGeminiCall(targetModel, "full");
     if (!callResult.ok && callResult.status === 400) {
-      callResult = await attemptGeminiCall(targetModel, false);
+      callResult = await attemptGeminiCall(targetModel, "noThinking");
+      if (!callResult.ok && callResult.status === 400) {
+        callResult = await attemptGeminiCall(targetModel, "minimal");
+      }
     }
     if (!callResult.ok) {
       return callResult;
