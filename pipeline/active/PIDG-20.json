@@ -1,0 +1,31 @@
+{
+  "issueId": "PIDG-20",
+  "project": "recipe-book",
+  "branch": "release/next",
+  "specPath": "pipeline/specs/PIDG-20.md",
+  "approvedBy": "davispidgeon81",
+  "startedAt": "2026-12-04T21:24:00Z",
+  "resumeAfter": null,
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Collapsible PlanDraftBanner with smart default, localStorage persistence, and compact Approve & Sync pill",
+      "status": "done"
+    },
+    {
+      "id": "t2",
+      "title": "Post-draft meal indicator (✨ Draft / ✨ Cal) & first-view Canyon+Buttercream glow animation in PlanGrid/SlotCell + unit tests",
+      "status": "in_progress"
+    },
+    {
+      "id": "t3",
+      "title": "Playwright mobile & desktop E2E coverage, Stage preview deploy & screenshot upload, transition to pipeline:ready-for-qa",
+      "status": "pending"
+    },
+    {
+      "id": "t4",
+      "title": "Production merge to main and pipeline:released (gated on SHIP RELEASE from @davispidgeon81)",
+      "status": "pending"
+    }
+  ]
+}

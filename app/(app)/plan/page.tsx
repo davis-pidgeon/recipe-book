@@ -49,6 +49,7 @@ export default async function PlanPage({
     recipe: s.recipe ? { id: s.recipe.id, title: s.recipe.title } : null,
     scale: s.recipe ? s.scale : 1,
   }));
+  const draftedSlotCount = slots.filter((s) => s.sourceStatus != null).length;
   const recipes = recipeRows.map((r) => ({
     id: r.id,
     title: r.title,
@@ -74,6 +75,7 @@ export default async function PlanPage({
         weekStartKey={weekStartKey}
         windowLabel={resolvedWindow.label}
         weekSync={weekSync}
+        draftedSlotCount={draftedSlotCount}
       />
 
       {slots.length === 0 && (
