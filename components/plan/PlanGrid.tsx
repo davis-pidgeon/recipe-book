@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { DAY_LABELS, isWeekend, mergeSlotsForDay } from "@/lib/plan/slots";
 import {
   DRAFT_GLOW_DURATION_MS,
@@ -12,6 +12,42 @@ import AddSlotButton from "./AddSlotButton";
 import RecipePickerSheet, { type RecipeOption } from "./RecipePickerSheet";
 import CookSheet from "./CookSheet";
 import { removeCustomSlot } from "@/lib/plan/actions";
+
+const glowListeners = new Set<() => void>();
+const activeSessionGlows = new Map<string, string>();
+const expiredGlowKeys = new Set<string>();
+
+function subscribeGlowState(onStoreChange: () => void): () => void {
+  glowListeners.add(onStoreChange);
+  return () => {
+    glowListeners.delete(onStoreChange);
+  };
+}
+
+function notifyGlowState() {
+  for (const listener of glowListeners) {
+    listener();
+  }
+}
+
+function getGlowServerSnapshot(): null {
+  return null;
+}
+
+function readActiveGlowDraftedAt(weekStartKey: string, draftedAt: string | null): string | null {
+  if (!draftedAt) return null;
+  const glowKey = `${weekStartKey}:${draftedAt}`;
+  if (expiredGlowKeys.has(glowKey)) return null;
+  if (activeSessionGlows.get(weekStartKey) === draftedAt) return draftedAt;
+
+  try {
+    const seen = window.localStorage.getItem(seenDraftStorageKey(weekStartKey));
+    if (seen === draftedAt) return null;
+  } catch {
+    // ignore storage errors in restricted contexts
+  }
+  return draftedAt;
+}
 
 type Slot = {
   dayIndex: number;
@@ -51,20 +87,20 @@ export default function PlanGrid({
   const [openSlot, setOpenSlot] = useState<OpenSlot | null>(null);
   const [cookSlot, setCookSlot] = useState<Slot | null>(null);
   const [, startRemoveTransition] = useTransition();
-  const [activeGlowDraftedAt, setActiveGlowDraftedAt] = useState<string | null>(null);
-  const handledDraftedAtRef = useRef<string | null>(null);
+  const targetDraftedAt = weekSyncStatus !== "synced" ? weekDraftedAt : null;
+
+  const activeGlowDraftedAt = useSyncExternalStore(
+    subscribeGlowState,
+    () => readActiveGlowDraftedAt(weekStartKey, targetDraftedAt),
+    getGlowServerSnapshot,
+  );
 
   useEffect(() => {
-    const draftedAt = weekSyncStatus !== "synced" ? weekDraftedAt : null;
-    if (!draftedAt) {
-      setActiveGlowDraftedAt(null);
-      return;
-    }
+    if (!targetDraftedAt) return;
+    const glowKey = `${weekStartKey}:${targetDraftedAt}`;
+    if (expiredGlowKeys.has(glowKey)) return;
 
     const storageKey = seenDraftStorageKey(weekStartKey);
-    const handledKey = `${weekStartKey}:${draftedAt}`;
-    const alreadyHandledInThisMount = handledDraftedAtRef.current === handledKey;
-
     let seen: string | null = null;
     try {
       seen = window.localStorage.getItem(storageKey);
@@ -72,26 +108,30 @@ export default function PlanGrid({
       seen = null;
     }
 
-    if (!alreadyHandledInThisMount && seen === draftedAt) {
-      setActiveGlowDraftedAt(null);
+    const activeInSession = activeSessionGlows.get(weekStartKey) === targetDraftedAt;
+    if (!activeInSession && seen === targetDraftedAt) {
       return;
     }
 
-    handledDraftedAtRef.current = handledKey;
-    setActiveGlowDraftedAt(draftedAt);
-
-    try {
-      window.localStorage.setItem(storageKey, draftedAt);
-    } catch {
-      // ignore storage errors in restricted contexts
+    if (!activeInSession) {
+      activeSessionGlows.set(weekStartKey, targetDraftedAt);
+      try {
+        window.localStorage.setItem(storageKey, targetDraftedAt);
+      } catch {
+        // ignore storage errors in restricted contexts
+      }
     }
 
     const timer = window.setTimeout(() => {
-      setActiveGlowDraftedAt((prev) => (prev === draftedAt ? null : prev));
+      expiredGlowKeys.add(glowKey);
+      if (activeSessionGlows.get(weekStartKey) === targetDraftedAt) {
+        activeSessionGlows.delete(weekStartKey);
+      }
+      notifyGlowState();
     }, DRAFT_GLOW_DURATION_MS);
 
     return () => window.clearTimeout(timer);
-  }, [weekStartKey, weekSyncStatus, weekDraftedAt]);
+  }, [weekStartKey, targetDraftedAt]);
 
   const byDay = (d: number) => mergeSlotsForDay(slots, d);
 

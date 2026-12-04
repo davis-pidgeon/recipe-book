@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { PlanSummaryJson } from "@/lib/plan/autoPlanner";
 
 export interface PlanWeekSyncView {
@@ -14,6 +14,49 @@ export interface PlanWeekSyncView {
 }
 
 const DRAFT_BANNER_STORAGE_KEY = "recipe-book:draft-banner-collapsed";
+const bannerStorageListeners = new Set<() => void>();
+let fallbackBannerPref: "true" | "false" | null = null;
+
+function subscribeBannerStorage(onStoreChange: () => void): () => void {
+  bannerStorageListeners.add(onStoreChange);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === null || e.key === DRAFT_BANNER_STORAGE_KEY) {
+      onStoreChange();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    bannerStorageListeners.delete(onStoreChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getBannerStorageSnapshot(): "true" | "false" | null {
+  try {
+    const val = window.localStorage.getItem(DRAFT_BANNER_STORAGE_KEY);
+    if (val === "true" || val === "false") return val;
+    return null;
+  } catch {
+    return fallbackBannerPref;
+  }
+}
+
+function getBannerServerSnapshot(): null {
+  return null;
+}
+
+function writeBannerCollapsedPref(nextCollapsed: boolean) {
+  const value = nextCollapsed ? "true" : "false";
+  fallbackBannerPref = value;
+  try {
+    window.localStorage.setItem(DRAFT_BANNER_STORAGE_KEY, value);
+  } catch {
+    // ignore storage errors in restricted contexts
+  }
+  for (const listener of bannerStorageListeners) {
+    listener();
+  }
+}
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
   draft: { label: "Draft Ready", cls: "bg-buttercream text-ink" },
@@ -36,35 +79,22 @@ export default function PlanDraftBanner({
   const hasDraft = weekSync !== null;
   const hasError = Boolean(weekSync?.lastError);
 
-  const [collapsed, setCollapsed] = useState<boolean>(hasDraft && !hasError);
+  const storedCollapsedPref = useSyncExternalStore(
+    subscribeBannerStorage,
+    getBannerStorageSnapshot,
+    getBannerServerSnapshot,
+  );
+  const collapsed =
+    !hasDraft || hasError
+      ? false
+      : storedCollapsedPref !== null
+        ? storedCollapsedPref === "true"
+        : true;
   const [busy, setBusy] = useState<"draft" | "sync" | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (hasError || !hasDraft) {
-      setCollapsed(false);
-      return;
-    }
-    try {
-      const stored = window.localStorage.getItem(DRAFT_BANNER_STORAGE_KEY);
-      if (stored === "true" || stored === "false") {
-        setCollapsed(stored === "true");
-      } else {
-        setCollapsed(true);
-      }
-    } catch {
-      setCollapsed(true);
-    }
-  }, [hasDraft, hasError]);
-
   function toggleCollapsed() {
-    const next = !collapsed;
-    setCollapsed(next);
-    try {
-      window.localStorage.setItem(DRAFT_BANNER_STORAGE_KEY, String(next));
-    } catch {
-      // ignore storage errors in restricted contexts
-    }
+    writeBannerCollapsedPref(!collapsed);
   }
 
   const statusMeta = weekSync
@@ -82,12 +112,7 @@ export default function PlanDraftBanner({
   async function handleDraft() {
     setBusy("draft");
     setFeedback(null);
-    setCollapsed(false);
-    try {
-      window.localStorage.setItem(DRAFT_BANNER_STORAGE_KEY, "false");
-    } catch {
-      // ignore
-    }
+    writeBannerCollapsedPref(false);
     try {
       const res = await fetch("/api/plan/draft", {
         method: "POST",

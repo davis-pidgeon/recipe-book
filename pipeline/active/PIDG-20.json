@@ -20,12 +20,12 @@
     {
       "id": "t3",
       "title": "Playwright mobile & desktop E2E coverage, Stage preview deploy & screenshot upload, transition to pipeline:ready-for-qa",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "t4",
       "title": "Production merge to main and pipeline:released (gated on SHIP RELEASE from @davispidgeon81)",
-      "status": "pending"
+      "status": "waiting_approval"
     }
   ]
 }

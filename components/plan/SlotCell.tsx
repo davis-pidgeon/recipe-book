@@ -47,7 +47,7 @@ export default function SlotCell({
           {draftBadge && (
             <span
               data-testid="draft-slot-badge"
-              className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold normal-case tracking-normal ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9px] font-bold normal-case tracking-normal ${
                 draftBadge === "cal"
                   ? "bg-sky/25 text-ink"
                   : isGlowing
