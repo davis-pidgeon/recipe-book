@@ -151,16 +151,18 @@
       "files": [
         "lib/google/auth.ts",
         "app/api/settings/planner/google-key/route.ts",
-        "app/api/settings/planner/google-key/route.test.ts",
+        "lib/google/googleKeyRoute.test.ts",
         "components/settings/PlannerSettings.tsx",
+        "lib/plan/autoPlanner.ts",
         "lib/plan/geminiSelector.ts",
         "lib/plan/autoPlanner.test.ts",
         "e2e/planner-sync.spec.ts",
         "pipeline/specs/PIDG-10.md"
       ],
       "acceptance": "Uploaded Service Account key takes priority over env var; google-key route & UI handle errors cleanly; geminiSelector parses JSON API errors cleanly with actionable 402 prepayment-credits guidance; e2e/planner-sync.spec.ts never overwrites/deletes PlannerConfig.encryptedServiceAccountJson and cleans up its created test recipes/slots; unit tests + build pass",
-      "status": "in_progress",
-      "commit": null
+      "status": "done",
+      "commit": "t9",
+      "completedAt": "2026-12-04T20:00:00Z"
     },
     {
       "id": "t10",
@@ -169,7 +171,7 @@
         "pipeline/active/PIDG-10.json"
       ],
       "acceptance": "Leftover E2E test recipes/slots removed from Neon dev (keeping real household recipes & PlannerConfig intact); npm test, npm run build, and e2e/planner-sync.spec.ts pass; release/next pushed, Stage Preview verified ready, and PIDG-10 returned to pipeline:ready-for-qa with clear re-upload + AI Studio 402 fix steps",
-      "status": "pending",
+      "status": "in_progress",
       "commit": null
     },
     {

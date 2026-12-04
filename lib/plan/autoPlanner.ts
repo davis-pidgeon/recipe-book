@@ -717,6 +717,13 @@ export async function runAutoPlanner(options: {
       warnings.push(
         "AI planner inactive: GEMINI_API_KEY is not set yet. Add GEMINI_API_KEY in Vercel env vars so Gemini AI builds your plans.",
       );
+    } else if (
+      reason &&
+      (reason.includes("402") || reason.toLowerCase().includes("prepayment"))
+    ) {
+      warnings.push(
+        "AI planner used rule fallback: Google AI Studio prepayment credits are depleted for your GEMINI_API_KEY (402). Add billing credits in AI Studio or update GEMINI_API_KEY in Vercel with a free-tier personal @gmail.com AI Studio key.",
+      );
     } else if (reason) {
       warnings.push(`AI planner used rule fallback (${reason}).`);
     }
