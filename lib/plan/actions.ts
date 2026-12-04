@@ -17,7 +17,7 @@ async function upsertSlot(
   slotKey: string,
   label: string,
   sortOrder: number,
-  data: { recipeId?: string | null; note?: string | null; scale?: number },
+  data: { recipeId?: string | null; note?: string | null; scale?: number; sourceStatus?: string | null },
 ) {
   const weekStart = parseWeekKey(weekKey);
   await prisma.planSlot.upsert({
@@ -41,6 +41,7 @@ export async function setSlotRecipe(
     recipeId,
     note: null,
     scale,
+    sourceStatus: null,
   });
 }
 
@@ -56,6 +57,7 @@ export async function setSlotNote(
     note,
     recipeId: null,
     scale: 1,
+    sourceStatus: null,
   });
 }
 

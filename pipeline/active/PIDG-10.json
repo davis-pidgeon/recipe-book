@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-10.md",
   "createdAt": "2026-12-04T03:40:00Z",
-  "updatedAt": "2026-12-04T03:45:30Z",
+  "updatedAt": "2026-12-04T03:49:00Z",
   "tasks": [
     {
       "id": "t1",
@@ -64,8 +64,9 @@
         "app/api/plan/approve-sync/route.ts"
       ],
       "acceptance": "Deterministic guardrails read Daily Nutrition Log Row 2, 21-Week Training Plan (including Race Week Friday carb shift and 8+/10+ mi fueling), Calendar eating-out events, and Pantry inventory; Gemini Flash selector with automatic deterministic fallback picks balanced modular meals; pantry netting and protein-bridge restocks update GroceryItem idempotently; Approve & Sync writes Weekly Meal Plan A1:I and Pantry timestamps; unit tests pass",
-      "status": "in_progress",
-      "commit": null
+      "status": "done",
+      "commit": "t3",
+      "completedAt": "2026-12-04T03:49:00Z"
     },
     {
       "id": "t4",
@@ -87,7 +88,7 @@
         "app/(app)/grocery/page.tsx"
       ],
       "acceptance": "NotificationSettings adds autoPlanReminderEnabled; /api/cron/auto-plan and /api/cron/reminders trigger configurable auto-drafts idempotently and fire 'Your week has been planned!' Web Push; /settings manages auto-draft schedule, planning window, and Google sync; /plan shows draft status, planner mode, coach summary, and Approve & Sync CTA; /grocery reflects configured window",
-      "status": "pending",
+      "status": "in_progress",
       "commit": null
     },
     {
