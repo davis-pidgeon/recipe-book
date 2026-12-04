@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-10.md",
   "createdAt": "2026-12-04T03:40:00Z",
-  "updatedAt": "2026-12-04T03:43:00Z",
+  "updatedAt": "2026-12-04T03:45:30Z",
   "tasks": [
     {
       "id": "t1",
@@ -46,8 +46,9 @@
         "app/(app)/recipes/[id]/edit/page.tsx"
       ],
       "acceptance": "Configurable planning window maps Fri Dinner -> next Fri Lunch (and custom windows) for both /plan and /grocery; Recipe Sync exports to Meal Prep & Recipe Index without clobbering macros and imports D..J back to Recipe rows; nutrition badges and optional edit fields render cleanly; unit tests pass",
-      "status": "in_progress",
-      "commit": null
+      "status": "done",
+      "commit": "t2",
+      "completedAt": "2026-12-04T03:45:30Z"
     },
     {
       "id": "t3",
@@ -63,7 +64,7 @@
         "app/api/plan/approve-sync/route.ts"
       ],
       "acceptance": "Deterministic guardrails read Daily Nutrition Log Row 2, 21-Week Training Plan (including Race Week Friday carb shift and 8+/10+ mi fueling), Calendar eating-out events, and Pantry inventory; Gemini Flash selector with automatic deterministic fallback picks balanced modular meals; pantry netting and protein-bridge restocks update GroceryItem idempotently; Approve & Sync writes Weekly Meal Plan A1:I and Pantry timestamps; unit tests pass",
-      "status": "pending",
+      "status": "in_progress",
       "commit": null
     },
     {

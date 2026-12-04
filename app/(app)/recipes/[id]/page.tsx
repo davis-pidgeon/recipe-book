@@ -31,6 +31,66 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
         </div>
       )}
 
+      {(recipe.mealType ||
+        recipe.fuelTier ||
+        recipe.prepTimeMinutes !== null ||
+        recipe.servingUnit ||
+        recipe.estCalories !== null ||
+        recipe.estProteinG !== null ||
+        recipe.estCarbsG !== null ||
+        recipe.modularCarb) && (
+        <section
+          aria-label="Nutrition & Fuel Info"
+          className="mt-4 rounded-2xl border-2 border-buttercream bg-card p-4"
+        >
+          <p className="text-xs font-bold uppercase tracking-wide text-ink/60">
+            Nutrition &amp; Planner Attributes
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2 text-sm">
+            {recipe.mealType && (
+              <span className="rounded-full bg-buttercream/60 px-3 py-1 font-bold text-ink">
+                {recipe.mealType}
+              </span>
+            )}
+            {recipe.fuelTier && (
+              <span className="rounded-full bg-olive/20 px-3 py-1 font-bold text-ink">
+                {recipe.fuelTier}
+              </span>
+            )}
+            {recipe.prepTimeMinutes !== null && (
+              <span className="rounded-full bg-buttercream/50 px-3 py-1 font-bold text-ink">
+                {recipe.prepTimeMinutes} min prep
+              </span>
+            )}
+            {recipe.estCalories !== null && (
+              <span className="rounded-full bg-sky/20 px-3 py-1 font-bold text-ink">
+                {recipe.estCalories} kcal
+              </span>
+            )}
+            {recipe.estProteinG !== null && (
+              <span className="rounded-full bg-canyon/15 px-3 py-1 font-bold text-canyon">
+                {recipe.estProteinG}g protein
+              </span>
+            )}
+            {recipe.estCarbsG !== null && (
+              <span className="rounded-full bg-sky/15 px-3 py-1 font-bold text-ink">
+                {recipe.estCarbsG}g carbs
+              </span>
+            )}
+            {recipe.servingUnit && (
+              <span className="rounded-full border border-buttercream px-3 py-1 text-ink/80">
+                Serving: {recipe.servingUnit}
+              </span>
+            )}
+            {recipe.modularCarb && (
+              <span className="rounded-full bg-olive/15 px-3 py-1 font-bold text-ink">
+                Modular carb
+              </span>
+            )}
+          </div>
+        </section>
+      )}
+
       <section className="mt-4">
         <h2 className="text-xl">Ingredients</h2>
         <ScaleControl recipeId={recipe.id} servings={recipe.servings} ingredients={recipe.ingredients} />

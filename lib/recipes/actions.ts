@@ -33,6 +33,14 @@ function recipeData(input: RecipeInput) {
     notes: input.notes,
     tasteRating: input.tasteRating,
     costRating: input.costRating,
+    mealType: input.mealType,
+    prepTimeMinutes: input.prepTimeMinutes,
+    fuelTier: input.fuelTier,
+    servingUnit: input.servingUnit,
+    estCalories: input.estCalories,
+    estProteinG: input.estProteinG,
+    estCarbsG: input.estCarbsG,
+    modularCarb: input.modularCarb,
     ...input.flags,
   };
 }

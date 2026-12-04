@@ -23,6 +23,14 @@ export type RecipeInput = {
   flags: Record<string, boolean>;
   tasteRating: number | null;
   costRating: number | null;
+  mealType: string | null;
+  prepTimeMinutes: number | null;
+  fuelTier: string | null;
+  servingUnit: string | null;
+  estCalories: number | null;
+  estProteinG: number | null;
+  estCarbsG: number | null;
+  modularCarb: boolean;
 };
 
 function parseIngredients(raw: FormDataEntryValue | null): ParsedIngredient[] {
@@ -35,8 +43,20 @@ function parseIngredients(raw: FormDataEntryValue | null): ParsedIngredient[] {
 }
 
 export function parseRecipeForm(form: FormData): RecipeInput {
-  const num = (v: FormDataEntryValue | null) =>
-    v === null || v === "" ? null : Number(v);
+  const num = (v: FormDataEntryValue | null) => {
+    if (v === null || v === "") return null;
+    const parsed = Number(v);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const intOrNull = (v: FormDataEntryValue | null) => {
+    const n = num(v);
+    return n === null ? null : Math.round(n);
+  };
+  const strOrNull = (v: FormDataEntryValue | null) => {
+    if (typeof v !== "string") return null;
+    const trimmed = v.trim();
+    return trimmed ? trimmed : null;
+  };
 
   const flags: Record<string, boolean> = {};
   for (const name of FLAG_NAMES) flags[name] = form.get(name) === "on";
@@ -51,5 +71,13 @@ export function parseRecipeForm(form: FormData): RecipeInput {
     flags,
     tasteRating: num(form.get("tasteRating")),
     costRating: num(form.get("costRating")),
+    mealType: strOrNull(form.get("mealType")),
+    prepTimeMinutes: intOrNull(form.get("prepTimeMinutes")),
+    fuelTier: strOrNull(form.get("fuelTier")),
+    servingUnit: strOrNull(form.get("servingUnit")),
+    estCalories: intOrNull(form.get("estCalories")),
+    estProteinG: intOrNull(form.get("estProteinG")),
+    estCarbsG: intOrNull(form.get("estCarbsG")),
+    modularCarb: form.get("modularCarb") === "on",
   };
 }

@@ -34,6 +34,14 @@ export default async function EditRecipePage({ params }: { params: Promise<{ id:
           flags,
           tasteRating: recipe.tasteRating,
           costRating: recipe.costRating,
+          mealType: recipe.mealType,
+          prepTimeMinutes: recipe.prepTimeMinutes,
+          fuelTier: recipe.fuelTier,
+          servingUnit: recipe.servingUnit,
+          estCalories: recipe.estCalories,
+          estProteinG: recipe.estProteinG,
+          estCarbsG: recipe.estCarbsG,
+          modularCarb: recipe.modularCarb,
         }}
       />
       <form action={remove} className="mx-auto max-w-2xl px-6 pb-10">
