@@ -48,6 +48,8 @@ export default async function PlanPage({
     note: s.note,
     recipe: s.recipe ? { id: s.recipe.id, title: s.recipe.title } : null,
     scale: s.recipe ? s.scale : 1,
+    sourceStatus: s.sourceStatus ?? null,
+    updatedAt: s.updatedAt.toISOString(),
   }));
   const draftedSlotCount = slots.filter((s) => s.sourceStatus != null).length;
   const recipes = recipeRows.map((r) => ({
@@ -84,7 +86,13 @@ export default async function PlanPage({
         </p>
       )}
       <div className="mt-6 overflow-x-auto">
-        <PlanGrid weekStartKey={weekStartKey} slots={data} recipes={recipes} />
+        <PlanGrid
+          weekStartKey={weekStartKey}
+          slots={data}
+          recipes={recipes}
+          weekSyncStatus={weekSync?.status ?? null}
+          weekDraftedAt={weekSync?.draftedAt ?? null}
+        />
       </div>
     </div>
   );

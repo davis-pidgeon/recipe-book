@@ -15,12 +15,12 @@
     {
       "id": "t2",
       "title": "Post-draft meal indicator (✨ Draft / ✨ Cal) & first-view Canyon+Buttercream glow animation in PlanGrid/SlotCell + unit tests",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "t3",
       "title": "Playwright mobile & desktop E2E coverage, Stage preview deploy & screenshot upload, transition to pipeline:ready-for-qa",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "t4",

@@ -33,6 +33,8 @@ export type StoredSlot = {
   note: string | null;
   recipe: { id: string; title: string } | null;
   scale: number;
+  sourceStatus?: string | null;
+  updatedAt?: string | null;
 };
 
 export type MergedSlot = StoredSlot & { isCustom: boolean };
@@ -55,7 +57,16 @@ export function mergeSlotsForDay(stored: StoredSlot[], dayIndex: number): Merged
     const hit = dayStored.find((s) => s.slotKey === def.slotKey);
     return hit
       ? { ...hit, isCustom: false }
-      : { dayIndex, ...def, note: null, recipe: null, scale: 1, isCustom: false };
+      : {
+          dayIndex,
+          ...def,
+          note: null,
+          recipe: null,
+          scale: 1,
+          sourceStatus: null,
+          updatedAt: null,
+          isCustom: false,
+        };
   });
   const customs = dayStored
     .filter((s) => !defaultKeys.has(s.slotKey))
