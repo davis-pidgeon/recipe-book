@@ -122,10 +122,15 @@ test.describe("PIDG-20: collapsible draft banner & post-draft meal glow", () => 
       expect(friBox).not.toBeNull();
       expect(friBox!.y + friBox!.height).toBeLessThan(844);
 
-      // First visit: newly drafted slots glow; manual slot stays calm
+      // First visit: newly drafted slots glow continuously; manual slot stays calm
       await expect(friDinner).toHaveAttribute("data-draft-slot", "true");
       await expect(friDinner).toHaveAttribute("data-draft-glow", "true");
+      await expect(friDinner).toHaveClass(/animate-draft-glow/);
       await expect(friDinner.getByTestId("draft-slot-badge")).toHaveText("✨ Draft");
+
+      // Glow persists past the old 3.5s window while staying on /plan
+      await page.waitForTimeout(4000);
+      await expect(friDinner).toHaveAttribute("data-draft-glow", "true");
 
       const satCalSlot = grid.locator('[data-day="1"]').getByRole("button", { name: /Dinner Out @ Taco Spot/i });
       await expect(satCalSlot).toHaveAttribute("data-draft-slot", "true");
@@ -278,6 +283,116 @@ test.describe("PIDG-20: collapsible draft banner & post-draft meal glow", () => 
       await expect(friDinner.getByTestId("draft-slot-badge")).toHaveCount(0);
     } finally {
       await cleanupWeek([futureWeekKey], [recipeTitle]);
+    }
+  });
+
+  test("re-draft glows until leaving /plan to /recipes and stops after returning", async ({
+    page,
+  }) => {
+    const suffix = Date.now() + 31;
+    const initialTitle = `Old Draft Stew ${suffix}`;
+    const redraftTitle = `Fresh Re-draft Tacos ${suffix}`;
+    const weeksAhead = 970 + (suffix % 10000);
+    const futureFriday = weekStartOf(addWeeks(weekStartOf(new Date()), weeksAhead));
+    const futureWeekKey = weekKey(futureFriday);
+    const weekDate = parseWeekKey(futureWeekKey);
+
+    try {
+      const [oldRecipe, newRecipe] = await Promise.all([
+        prisma.recipe.create({
+          data: { title: initialTitle, servings: 2, instructions: "Heat and serve." },
+        }),
+        prisma.recipe.create({
+          data: { title: redraftTitle, servings: 2, instructions: "Warm tortillas and fill." },
+        }),
+      ]);
+
+      const initialDraftedAt = new Date(Date.now() - 60_000);
+      await prisma.planSlot.create({
+        data: {
+          weekStart: weekDate,
+          dayIndex: 0,
+          slotKey: "dinner",
+          label: "Dinner",
+          sortOrder: 2,
+          recipeId: oldRecipe.id,
+          scale: 1,
+          sourceStatus: "Home Cooked",
+        },
+      });
+      await prisma.planWeekSync.create({
+        data: {
+          weekStart: weekDate,
+          status: "draft",
+          draftedAt: initialDraftedAt,
+          summaryJson: {
+            plannerMode: "gemini-flash",
+            trainingWeekNumber: 16,
+            windowLabel: "Fri Dinner -> next Fri Lunch",
+            coachSummary: "Initial draft.",
+            warnings: [],
+          },
+        },
+      });
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`/plan?week=${futureWeekKey}`);
+
+      const grid = page.locator(`[data-week="${futureWeekKey}"]`);
+      const oldSlot = grid.locator('[data-day="0"]').getByRole("button", { name: new RegExp(initialTitle) });
+      await expect(oldSlot).toHaveAttribute("data-draft-glow", "true");
+
+      // Leave /plan via client-side navigation to /recipes, then return via Back (SPA nav) -> initial glow clears
+      await page.getByRole("link", { name: "Recipes" }).click();
+      await expect(page).toHaveURL(/\/recipes/);
+      await page.goBack();
+      await expect(page).toHaveURL(new RegExp(`/plan\\?week=${futureWeekKey}`));
+      await expect(oldSlot).toHaveAttribute("data-draft-glow", "false");
+
+      // Trigger Re-draft Week while on /plan (mock /api/plan/draft to write new draft timestamp in DB)
+      await page.route("**/api/plan/draft", async (route) => {
+        await prisma.planSlot.update({
+          where: {
+            weekStart_dayIndex_slotKey: {
+              weekStart: weekDate,
+              dayIndex: 0,
+              slotKey: "dinner",
+            },
+          },
+          data: { recipeId: newRecipe.id, sourceStatus: "Home Cooked" },
+        });
+        await prisma.planWeekSync.update({
+          where: { weekStart: weekDate },
+          data: { status: "draft", draftedAt: new Date() },
+        });
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: true, draftedSlotCount: 1, calendarSlotCount: 0 }),
+        });
+      });
+
+      const banner = page.getByTestId("plan-draft-banner");
+      await banner.getByTestId("draft-banner-toggle").click();
+      await banner.getByRole("button", { name: "Re-draft Week" }).click();
+
+      const freshSlot = grid.locator('[data-day="0"]').getByRole("button", { name: new RegExp(redraftTitle) });
+      await expect(freshSlot).toBeVisible();
+      await expect(freshSlot).toHaveAttribute("data-draft-glow", "true");
+
+      // Stays glowing past 4s while user remains on /plan
+      await page.waitForTimeout(4000);
+      await expect(freshSlot).toHaveAttribute("data-draft-glow", "true");
+
+      // Leave /plan to /recipes (e.g. to edit a recipe) and return via Back (SPA nav) -> glow no longer plays
+      await page.getByRole("link", { name: "Recipes" }).click();
+      await expect(page).toHaveURL(/\/recipes/);
+      await page.goBack();
+      await expect(page).toHaveURL(new RegExp(`/plan\\?week=${futureWeekKey}`));
+      await expect(freshSlot).toHaveAttribute("data-draft-glow", "false");
+      await expect(freshSlot.getByTestId("draft-slot-badge")).toHaveText("✨ Draft");
+    } finally {
+      await cleanupWeek([futureWeekKey], [initialTitle, redraftTitle]);
     }
   });
 });

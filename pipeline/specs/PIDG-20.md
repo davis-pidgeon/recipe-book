@@ -20,10 +20,11 @@ Make `/plan` feel much cleaner on both phone (`390px`) and desktop after an auto
 
 2. **Drafted Meal Indicator & First-View Post-Draft Glow (`SlotCell.tsx` + `PlanGrid.tsx`):**
    - **Which meals are marked:** Any `PlanSlot` whose `sourceStatus` is non-null (`"Home Cooked"`, `"Batch Prep"`, `"Quick Staple"`, or `"Eating Out / Calendar"`). Manually picked or swapped meals already clear `sourceStatus` to `null` (`lib/plan/actions.ts`), so manual picks remain calm and unmarked.
-   - **First-view glowing animation post-draft:**
+   - **First-view glowing animation post-draft (persists until leaving `/plan`):**
      - Compare `weekSync.draftedAt` against `localStorage.getItem("recipe-book:seen-draft:<weekStartKey>")`.
-     - The **first time** the user opens `/plan` for a week after a new draft (`seenDraftAt !== weekSync.draftedAt`), every slot touched by that draft (`sourceStatus != null` and `updatedAt >= draftedAt - 2s`) plays a warm Canyon (`#DF6D41`) + Buttercream (`#F7D89A`) **glow pulse animation** (`~3s`, staggered lightly across slots, respecting `prefers-reduced-motion`) alongside a crisp `✨ Draft` (or `✨ Cal` for calendar events) pill.
-     - Once the ~3.5s entrance animation completes (or the user triggers a new interaction/leaves the page), `localStorage` stores `seenDraftAt = weekSync.draftedAt` so revisiting `/plan` later does **not** replay the glow.
+     - The **first time** the user opens `/plan` for a week after a new draft — or immediately after clicking **Re-draft Week** / **Auto-Draft Week** (`seenDraftAt !== weekSync.draftedAt`) — every slot touched by that draft (`sourceStatus != null` and `updatedAt >= draftedAt - 5s`) plays a continuous warm Canyon (`#DF6D41`) + Buttercream (`#F7D89A`) **glow pulse animation** (`infinite`, staggered lightly across slots, respecting `prefers-reduced-motion`) alongside a crisp `✨ Draft` (or `✨ Cal` for calendar events) pill.
+     - The glow animation **persists continuously for the entire visit while the user stays on `/plan`** (no fixed 3.5s timeout), while `localStorage` records `seenDraftAt = weekSync.draftedAt` for that draft.
+     - Once the user **leaves `/plan`** (e.g., navigates to `/recipes` to edit a recipe, opens `/grocery`, switches weeks, or reloads/closes the page) and later **comes back** to `/plan`, the glow animation does **not** replay for that draft.
    - **Calm indicator on subsequent visits:**
      - After the first view, drafted slots settle into a calm, subtle warm outline + soft `✨ Draft` / `✨ Cal` pill while `weekSync.status !== "synced"` (and clears automatically if a user swaps/edits a slot or once the week is synced to Google Sheets).
 

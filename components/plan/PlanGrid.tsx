@@ -2,7 +2,6 @@
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { DAY_LABELS, isWeekend, mergeSlotsForDay } from "@/lib/plan/slots";
 import {
-  DRAFT_GLOW_DURATION_MS,
   draftBadgeKind,
   isNewlyDraftedSlot,
   seenDraftStorageKey,
@@ -16,6 +15,7 @@ import { removeCustomSlot } from "@/lib/plan/actions";
 const glowListeners = new Set<() => void>();
 const activeSessionGlows = new Map<string, string>();
 const expiredGlowKeys = new Set<string>();
+const pendingExpireTimers = new Map<string, number>();
 
 function subscribeGlowState(onStoreChange: () => void): () => void {
   glowListeners.add(onStoreChange);
@@ -47,6 +47,14 @@ function readActiveGlowDraftedAt(weekStartKey: string, draftedAt: string | null)
     // ignore storage errors in restricted contexts
   }
   return draftedAt;
+}
+
+function expireGlowKey(weekStartKey: string, draftedAt: string, glowKey: string) {
+  expiredGlowKeys.add(glowKey);
+  if (activeSessionGlows.get(weekStartKey) === draftedAt) {
+    activeSessionGlows.delete(weekStartKey);
+  }
+  notifyGlowState();
 }
 
 type Slot = {
@@ -98,6 +106,11 @@ export default function PlanGrid({
   useEffect(() => {
     if (!targetDraftedAt) return;
     const glowKey = `${weekStartKey}:${targetDraftedAt}`;
+    const pendingTimer = pendingExpireTimers.get(glowKey);
+    if (pendingTimer !== undefined) {
+      window.clearTimeout(pendingTimer);
+      pendingExpireTimers.delete(glowKey);
+    }
     if (expiredGlowKeys.has(glowKey)) return;
 
     const storageKey = seenDraftStorageKey(weekStartKey);
@@ -120,17 +133,27 @@ export default function PlanGrid({
       } catch {
         // ignore storage errors in restricted contexts
       }
+      notifyGlowState();
     }
 
-    const timer = window.setTimeout(() => {
-      expiredGlowKeys.add(glowKey);
-      if (activeSessionGlows.get(weekStartKey) === targetDraftedAt) {
-        activeSessionGlows.delete(weekStartKey);
+    const handlePageHide = () => {
+      const timer = pendingExpireTimers.get(glowKey);
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        pendingExpireTimers.delete(glowKey);
       }
-      notifyGlowState();
-    }, DRAFT_GLOW_DURATION_MS);
+      expireGlowKey(weekStartKey, targetDraftedAt, glowKey);
+    };
+    window.addEventListener("pagehide", handlePageHide);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+      const timer = window.setTimeout(() => {
+        pendingExpireTimers.delete(glowKey);
+        expireGlowKey(weekStartKey, targetDraftedAt, glowKey);
+      }, 20);
+      pendingExpireTimers.set(glowKey, timer);
+    };
   }, [weekStartKey, targetDraftedAt]);
 
   const byDay = (d: number) => mergeSlotsForDay(slots, d);

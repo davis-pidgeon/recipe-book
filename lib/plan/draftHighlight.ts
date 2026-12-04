@@ -1,5 +1,3 @@
-export const DRAFT_GLOW_DURATION_MS = 3500;
-
 export function seenDraftStorageKey(weekStartKey: string): string {
   return `recipe-book:seen-draft:${weekStartKey}`;
 }

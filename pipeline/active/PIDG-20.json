@@ -23,6 +23,11 @@
       "status": "done"
     },
     {
+      "id": "t3b",
+      "title": "Persist post-draft meal glow animation until user leaves /plan and returns (both re-draft and background auto-draft)",
+      "status": "done"
+    },
+    {
       "id": "t4",
       "title": "Production merge to main and pipeline:released (gated on SHIP RELEASE from @davispidgeon81)",
       "status": "waiting_approval"

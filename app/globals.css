@@ -53,26 +53,19 @@ button,
 }
 
 @keyframes draft-meal-glow {
-  0% {
-    box-shadow: 0 0 0 0 rgba(223, 109, 65, 0), 0 0 0 0 rgba(247, 216, 154, 0);
-    background-color: rgba(247, 216, 154, 0.12);
-  }
-  30% {
-    box-shadow: 0 0 0 3px rgba(247, 216, 154, 0.9), 0 0 18px 4px rgba(223, 109, 65, 0.45);
-    background-color: rgba(247, 216, 154, 0.42);
-  }
-  65% {
-    box-shadow: 0 0 0 2px rgba(247, 216, 154, 0.65), 0 0 12px 2px rgba(223, 109, 65, 0.25);
-    background-color: rgba(247, 216, 154, 0.28);
-  }
+  0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(223, 109, 65, 0), 0 0 0 0 rgba(247, 216, 154, 0);
-    background-color: rgba(247, 216, 154, 0.15);
+    box-shadow: 0 0 0 1px rgba(247, 216, 154, 0.55), 0 0 8px 1px rgba(223, 109, 65, 0.18);
+    background-color: rgba(247, 216, 154, 0.18);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(247, 216, 154, 0.95), 0 0 18px 4px rgba(223, 109, 65, 0.48);
+    background-color: rgba(247, 216, 154, 0.44);
   }
 }
 
 .animate-draft-glow {
-  animation: draft-meal-glow 1.5s ease-in-out 2;
+  animation: draft-meal-glow 2.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
