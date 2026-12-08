@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-26.md",
   "createdAt": "2026-12-08T04:16:00Z",
-  "updatedAt": "2026-12-08T04:47:00Z",
+  "updatedAt": "2026-12-08T11:46:15Z",
   "tasks": [
     {
       "id": "t1",
@@ -74,13 +74,33 @@
       "completedAt": "2026-12-08T04:47:00Z"
     },
     {
+      "id": "t5b",
+      "title": "Slow down header string-light sway animation per @davispidgeon81 QA feedback",
+      "files": [
+        "app/globals.css",
+        "components/events/FestiveHeaderTrim.tsx"
+      ],
+      "acceptance": "Header string lights sway gently from each socket at a calmer 5.6s cadence with staggered 900ms wave delays; npm test, npm run build, and npm run e2e pass",
+      "status": "done",
+      "completedAt": "2026-12-08T11:46:15Z"
+    },
+    {
+      "id": "t5c",
+      "title": "Push Stage update, verify live Stage Preview, and return PIDG-26 to pipeline:ready-for-qa",
+      "files": [
+        "pipeline/active/PIDG-26.json"
+      ],
+      "acceptance": "release/next pushed and Stage Preview verified; t6 set to waiting_approval; PIDG-26 transitioned back to pipeline:ready-for-qa",
+      "status": "in_progress"
+    },
+    {
       "id": "t6",
       "title": "Production Ship (gated on @davispidgeon81 SHIP RELEASE / pipeline:ship)",
       "files": [
         "pipeline/CONTEXT.md"
       ],
       "acceptance": "release/next merged to main, Production verified on https://recipe-book-seven-nu.vercel.app, Next Release milestone rotated, PIDG-26 moved to pipeline:released",
-      "status": "waiting_approval"
+      "status": "pending"
     }
   ]
 }

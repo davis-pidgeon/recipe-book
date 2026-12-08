@@ -92,7 +92,7 @@ export function StringLightsGarland({
         {Array.from({ length: bulbCount }, (_, i) => {
           const cx = (i + 0.5) * step;
           const color = BULB_COLORS[i % BULB_COLORS.length];
-          const delayMs = (i % 4) * 450;
+          const delayMs = (i % 4) * 900;
           return (
             <g
               key={i}

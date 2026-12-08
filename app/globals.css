@@ -71,18 +71,19 @@ button,
 @keyframes festive-bulb-twinkle {
   0%,
   100% {
-    opacity: 0.72;
-    transform: scale(0.95);
+    opacity: 0.75;
+    transform: rotate(-7deg) scale(0.96);
   }
   50% {
     opacity: 1;
-    transform: scale(1.12);
+    transform: rotate(7deg) scale(1.06);
   }
 }
 
 .animate-festive-bulb {
-  animation: festive-bulb-twinkle 2.4s ease-in-out infinite;
-  transform-origin: center;
+  animation: festive-bulb-twinkle 5.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 10%;
 }
 
 @keyframes festive-sparkle-pop {
