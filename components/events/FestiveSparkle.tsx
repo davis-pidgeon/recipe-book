@@ -34,7 +34,7 @@ export default function FestiveSparkle({ burstKey }: { burstKey: number }) {
       key={burstKey}
       aria-hidden="true"
       data-testid="festive-sparkle"
-      className="pointer-events-none absolute left-1/2 top-1/2 z-10 h-0 w-0 print:hidden"
+      className="pointer-events-none absolute left-1/2 top-1/2 z-10 h-10 w-10 -translate-x-1/2 -translate-y-1/2 print:hidden"
     >
       {PARTICLES.map((p, idx) => {
         const style: CSSProperties = {
@@ -49,7 +49,7 @@ export default function FestiveSparkle({ burstKey }: { burstKey: number }) {
             width="10"
             height="10"
             style={style}
-            className="animate-festive-sparkle absolute left-0 top-0"
+            className="animate-festive-sparkle absolute left-1/2 top-1/2"
           >
             <path
               d="M6 0 L7.4 4.6 L12 6 L7.4 7.4 L6 12 L4.6 7.4 L0 6 L4.6 4.6 Z"

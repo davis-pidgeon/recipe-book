@@ -34,3 +34,4 @@
 - **Nav:** 3 tabs — Recipes / Plan / Grocery (bottom tab bar on phone, sidebar on desktop).
 - **Modals & Z-Index:** `BottomTabs` (`z-10`), `CookSheet` (`z-20`), and viewport-fixed floating `RecipePickerSheet` (`z-30`, `max-h-[85dvh]`, safe-area insets).
 - **Art:** Bold, flat, graphic illustration; flat colors, abstract shapes (`public/illustrations/`).
+- **Seasonal / Event Mode (`PIDG-26`):** Config-driven `ACTIVE_EVENT` (`lib/events.ts`, currently `christmas`) + reactive `localStorage` client store (`lib/eventMode.ts`, key `recipe-book:event-effects`, default ON while active) powering `FestiveHeaderTrim`, `SnowOverlay` (automatically paused while `CookSheet` is open or under `prefers-reduced-motion`), `WelcomeHolidayAccent`, `FestiveSparkle` on grocery check-off & `Surprise me`, and `/settings` → **Events** toggle (`EventSettings.tsx`).

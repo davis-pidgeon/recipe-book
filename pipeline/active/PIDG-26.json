@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-26.md",
   "createdAt": "2026-12-08T04:16:00Z",
-  "updatedAt": "2026-12-08T04:22:30Z",
+  "updatedAt": "2026-12-08T04:44:00Z",
   "tasks": [
     {
       "id": "t1",
@@ -60,7 +60,8 @@
         "e2e/christmas-event.spec.ts"
       ],
       "acceptance": "e2e/christmas-event.spec.ts and full npm test, npm run build, and npm run e2e pass cleanly on Neon dev",
-      "status": "in_progress"
+      "status": "done",
+      "completedAt": "2026-12-08T04:43:29Z"
     },
     {
       "id": "t5",
@@ -69,7 +70,7 @@
         "pipeline/CONTEXT.md"
       ],
       "acceptance": "Stage Preview live and verified, screenshots uploaded to PIDG-26, t6 set to waiting_approval, PIDG-26 moved to pipeline:ready-for-qa",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "t6",
