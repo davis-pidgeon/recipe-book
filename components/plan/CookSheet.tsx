@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { scaleQuantity, formatQuantity, scaleServings } from "@/lib/recipes/scale";
 import { fetchCookData } from "@/lib/plan/cookData";
+import { acquireSnowOverlayPause } from "@/lib/eventMode";
 import type { CookData } from "@/lib/plan/cookData.types";
 
 export default function CookSheet({
@@ -57,6 +58,10 @@ export default function CookSheet({
       released = true;
       lock?.release().catch(() => {});
     };
+  }, []);
+
+  useEffect(() => {
+    return acquireSnowOverlayPause();
   }, []);
 
   useEffect(() => {

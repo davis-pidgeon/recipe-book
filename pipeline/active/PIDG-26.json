@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-26.md",
   "createdAt": "2026-12-08T04:16:00Z",
-  "updatedAt": "2026-12-08T04:18:00Z",
+  "updatedAt": "2026-12-08T04:19:00Z",
   "tasks": [
     {
       "id": "t1",
@@ -35,7 +35,8 @@
         "app/login/page.tsx"
       ],
       "acceptance": "Header trim, snowfall canvas, CookSheet snow suppression, and welcome accent render cleanly with zero layout shift; npm test and npm run build pass",
-      "status": "in_progress"
+      "status": "done",
+      "completedAt": "2026-12-08T04:18:46Z"
     },
     {
       "id": "t3",
@@ -49,7 +50,7 @@
         "app/(app)/settings/page.tsx"
       ],
       "acceptance": "Grocery check-off and Surprise me trigger subtle non-blocking sparkles when enabled; /settings Events switch toggles effects live and persists; npm test and npm run build pass",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "t4",
