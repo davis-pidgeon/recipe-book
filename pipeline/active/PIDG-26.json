@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-26.md",
   "createdAt": "2026-12-08T04:16:00Z",
-  "updatedAt": "2026-12-08T04:19:00Z",
+  "updatedAt": "2026-12-08T04:22:30Z",
   "tasks": [
     {
       "id": "t1",
@@ -50,7 +50,8 @@
         "app/(app)/settings/page.tsx"
       ],
       "acceptance": "Grocery check-off and Surprise me trigger subtle non-blocking sparkles when enabled; /settings Events switch toggles effects live and persists; npm test and npm run build pass",
-      "status": "in_progress"
+      "status": "done",
+      "completedAt": "2026-12-08T04:22:21Z"
     },
     {
       "id": "t4",
@@ -59,7 +60,7 @@
         "e2e/christmas-event.spec.ts"
       ],
       "acceptance": "e2e/christmas-event.spec.ts and full npm test, npm run build, and npm run e2e pass cleanly on Neon dev",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "t5",

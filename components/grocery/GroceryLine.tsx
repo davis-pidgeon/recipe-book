@@ -2,6 +2,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { toggleLineChecked, toggleLinePantry } from "@/lib/grocery/actions";
 import { enqueueGroceryToggle, getQueuedLineToggle } from "@/lib/pwa/offlineQueue";
+import FestiveSparkle from "@/components/events/FestiveSparkle";
 import type { GroceryLine as GroceryLineType } from "@/lib/grocery/build";
 
 export default function GroceryLine({
@@ -15,6 +16,7 @@ export default function GroceryLine({
 }) {
   const [checked, setChecked] = useState(line.checked);
   const [prevServerChecked, setPrevServerChecked] = useState(line.checked);
+  const [sparkleKey, setSparkleKey] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   // Server data is authoritative after a revalidation/reload — re-sync if it changes.
@@ -34,6 +36,9 @@ export default function GroceryLine({
 
   function handleCheckedChange(next: boolean) {
     setChecked(next); // optimistic — flip immediately, persist in the background
+    if (next) {
+      setSparkleKey((k) => k + 1);
+    }
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       enqueueGroceryToggle({
         kind: "line",
@@ -67,13 +72,16 @@ export default function GroceryLine({
 
   return (
     <div className="flex items-center gap-3 py-1">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => handleCheckedChange(e.target.checked)}
-        aria-label={line.display}
-        className="h-5 w-5 rounded border-2 border-buttercream accent-canyon"
-      />
+      <span className="relative inline-flex shrink-0 items-center justify-center">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => handleCheckedChange(e.target.checked)}
+          aria-label={line.display}
+          className="h-5 w-5 rounded border-2 border-buttercream accent-canyon"
+        />
+        <FestiveSparkle burstKey={sparkleKey} />
+      </span>
       <span className={`flex-1 ${checked ? "text-ink/50 line-through" : "text-ink"}`}>
         {line.display}
       </span>

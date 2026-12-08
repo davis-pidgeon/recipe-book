@@ -2,6 +2,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { addGroceryItem, removeGroceryItem, toggleItemChecked } from "@/lib/grocery/actions";
 import { enqueueGroceryToggle, getQueuedManualToggle } from "@/lib/pwa/offlineQueue";
+import FestiveSparkle from "@/components/events/FestiveSparkle";
 import type { GroceryItem } from "@prisma/client";
 
 export default function ManualItems({
@@ -71,6 +72,7 @@ export default function ManualItems({
 function ManualItem({ item }: { item: GroceryItem }) {
   const [checked, setChecked] = useState(item.checked);
   const [prevServerChecked, setPrevServerChecked] = useState(item.checked);
+  const [sparkleKey, setSparkleKey] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   // Server data is authoritative after a revalidation/reload — re-sync if it changes.
@@ -90,6 +92,9 @@ function ManualItem({ item }: { item: GroceryItem }) {
 
   function handleCheckedChange(next: boolean) {
     setChecked(next); // optimistic — flip immediately, persist in the background
+    if (next) {
+      setSparkleKey((k) => k + 1);
+    }
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       enqueueGroceryToggle({ kind: "manual", id: item.id, checked: next });
       return;
@@ -112,13 +117,16 @@ function ManualItem({ item }: { item: GroceryItem }) {
 
   return (
     <div className="flex items-center gap-3 py-1">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => handleCheckedChange(e.target.checked)}
-        aria-label={item.name}
-        className="h-5 w-5 rounded border-2 border-buttercream accent-canyon"
-      />
+      <span className="relative inline-flex shrink-0 items-center justify-center">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => handleCheckedChange(e.target.checked)}
+          aria-label={item.name}
+          className="h-5 w-5 rounded border-2 border-buttercream accent-canyon"
+        />
+        <FestiveSparkle burstKey={sparkleKey} />
+      </span>
       <span className={`flex-1 ${checked ? "text-ink/50 line-through" : "text-ink"}`}>
         {item.name}
       </span>

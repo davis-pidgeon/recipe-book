@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { TagGroup } from "@prisma/client";
 import { surpriseFill } from "@/lib/plan/actions";
 import { TAG_GROUP_LABELS } from "@/lib/recipes/tags";
+import FestiveSparkle from "@/components/events/FestiveSparkle";
 import type { EmptyCoord } from "@/lib/plan/slots";
 
 export type SurpriseTag = { id: string; name: string; group: TagGroup };
@@ -18,6 +19,7 @@ export default function SurpriseButton({
 }) {
   const [open, setOpen] = useState(false);
   const [selectedTagIds, setSelectedTagIds] = useState<Set<string>>(new Set());
+  const [sparkleKey, setSparkleKey] = useState(0);
   const [isPending, startTransition] = useTransition();
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -54,6 +56,7 @@ export default function SurpriseButton({
     startTransition(async () => {
       const tagIds = Array.from(selectedTagIds);
       await surpriseFill(weekStartKey, emptyCoords, tagIds.length > 0 ? { tagIds } : {});
+      setSparkleKey((k) => k + 1);
       setOpen(false);
       setSelectedTagIds(new Set());
     });
@@ -61,14 +64,17 @@ export default function SurpriseButton({
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        disabled={emptyCoords.length === 0}
-        className="rounded-full bg-olive px-4 py-2 font-bold text-white disabled:opacity-50"
-      >
-        Surprise me
-      </button>
+      <span className="relative inline-flex">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          disabled={emptyCoords.length === 0}
+          className="rounded-full bg-olive px-4 py-2 font-bold text-white disabled:opacity-50"
+        >
+          Surprise me
+        </button>
+        <FestiveSparkle burstKey={sparkleKey} />
+      </span>
     );
   }
 
