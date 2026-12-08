@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-26.md",
   "createdAt": "2026-12-08T04:16:00Z",
-  "updatedAt": "2026-12-08T04:44:00Z",
+  "updatedAt": "2026-12-08T04:47:00Z",
   "tasks": [
     {
       "id": "t1",
@@ -70,7 +70,8 @@
         "pipeline/CONTEXT.md"
       ],
       "acceptance": "Stage Preview live and verified, screenshots uploaded to PIDG-26, t6 set to waiting_approval, PIDG-26 moved to pipeline:ready-for-qa",
-      "status": "in_progress"
+      "status": "done",
+      "completedAt": "2026-12-08T04:47:00Z"
     },
     {
       "id": "t6",
@@ -79,7 +80,7 @@
         "pipeline/CONTEXT.md"
       ],
       "acceptance": "release/next merged to main, Production verified on https://recipe-book-seven-nu.vercel.app, Next Release milestone rotated, PIDG-26 moved to pipeline:released",
-      "status": "pending"
+      "status": "waiting_approval"
     }
   ]
 }
