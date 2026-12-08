@@ -6,7 +6,7 @@
   "baseBranch": "main",
   "specPath": "pipeline/specs/PIDG-26.md",
   "createdAt": "2026-12-08T04:16:00Z",
-  "updatedAt": "2026-12-08T11:46:15Z",
+  "updatedAt": "2026-12-08T11:47:30Z",
   "tasks": [
     {
       "id": "t1",
@@ -82,6 +82,7 @@
       ],
       "acceptance": "Header string lights sway gently from each socket at a calmer 5.6s cadence with staggered 900ms wave delays; npm test, npm run build, and npm run e2e pass",
       "status": "done",
+      "commit": "64418a3",
       "completedAt": "2026-12-08T11:46:15Z"
     },
     {
@@ -91,7 +92,8 @@
         "pipeline/active/PIDG-26.json"
       ],
       "acceptance": "release/next pushed and Stage Preview verified; t6 set to waiting_approval; PIDG-26 transitioned back to pipeline:ready-for-qa",
-      "status": "in_progress"
+      "status": "done",
+      "completedAt": "2026-12-08T11:47:30Z"
     },
     {
       "id": "t6",
@@ -100,7 +102,7 @@
         "pipeline/CONTEXT.md"
       ],
       "acceptance": "release/next merged to main, Production verified on https://recipe-book-seven-nu.vercel.app, Next Release milestone rotated, PIDG-26 moved to pipeline:released",
-      "status": "pending"
+      "status": "waiting_approval"
     }
   ]
 }
